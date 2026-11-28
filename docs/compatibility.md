@@ -58,7 +58,7 @@ If an upgrade breaks one of these, the failure is loud at load time rather than 
 
 | Limitation | Effect | Workaround |
 |---|---|---|
-| The session override lives in an in-process mirror, populated on write and on projection `apply` | after a **resume/fork**, a session that was explicitly turned `off` starts from the path rule again | set `defaultMode: off`, or re-issue `/sandbox off` in the resumed session |
+| The session override is a plugin record (`plugin:sandbox-router/mode`), read back on demand | if the host cannot resolve `@deepseek-ai/dsh-session`, the mode is memory-only and does not survive a resume (`sandbox_status` says `Persistence: memory`) | nothing to do on a normal install; the package ships with dsh |
 | `when` runs before the backend is probed | the tool can be visible while every backend is down; the call then fails with `SANDBOX_NO_BACKEND` | intentional: hiding the tool would make the failure unexplainable |
 | Output capture is byte-capped | very chatty commands lose their tail (marked `truncated: true`); stdout and stderr each get their own `maxBytes` budget, so one call can capture up to twice that | raise `maxBytes`, or redirect to a file inside the sandbox |
 | Timeout kills the direct child only | for `wsl`, the Linux-side `bash` grandchild may outlive a killed `wsl.exe` | run `wsl --terminate <distro>` if a stray process holds a file; the `docker` backend is immune (`--rm` container) |

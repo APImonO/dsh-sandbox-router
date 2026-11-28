@@ -12,11 +12,11 @@ import { createLocalBackend } from './backends/local.js'
 import { createWslBackend } from './backends/wsl.js'
 import { createDockerBackend } from './backends/docker.js'
 import { createSshBackend } from './backends/ssh.js'
-import { registerProjection, setSandboxMode, modeOf } from './projection.js'
+import { modeOf, setMode, persistence } from './state.js'
 import { describeSandbox } from './prompt.js'
 
 export const name = 'sandbox-router'
-export const inject = ['tools', 'commands', 'sessionProjections', 'systemPrompt']
+export const inject = ['tools', 'commands', 'systemPrompt']
 
 const FACTORIES = {
   local: createLocalBackend,
@@ -33,6 +33,29 @@ const PROBE_TTL_MS = 30000
  */
 function text(text) {
   return [{ type: 'text', text }]
+}
+
+/**
+ * Argument validation for `sandbox_exec`.
+ *
+ * The host validates *output* schemas but not *input* arguments
+ * (`contracts.ts`: "tools validate their own schema"), so this is the only gate.
+ *
+ * @param {{command?:unknown, cwd?:unknown, timeoutMs?:unknown}} args
+ */
+function assertExecArgs(args) {
+  if (!args || typeof args !== 'object') throw new Error('arguments must be an object')
+  if (typeof args.command !== 'string' || args.command.trim() === '') {
+    throw new Error('command must be a non-empty string')
+  }
+  if (args.cwd !== undefined && typeof args.cwd !== 'string') {
+    throw new Error('cwd must be a string when provided')
+  }
+  if (args.timeoutMs !== undefined) {
+    if (!Number.isInteger(args.timeoutMs) || args.timeoutMs < 1000 || args.timeoutMs > 3600000) {
+      throw new Error(`timeoutMs must be an integer between 1000 and 3600000 (got ${String(args.timeoutMs)})`)
+    }
+  }
 }
 
 /**
@@ -96,8 +119,6 @@ export function apply(ctx, config = {}) {
     })
   }
 
-  registerProjection(ctx)
-
   ctx.tools.register(
     {
       name: 'sandbox_exec',
@@ -137,6 +158,10 @@ export function apply(ctx, config = {}) {
       },
       timeoutMs: settings.timeoutMs + 15000,
       async execute(args, exec) {
+        // dsh does not validate tool arguments for us (`tools validate their own
+        // schema`), so an unvalidated negative timeout would silently disable the
+        // inner deadline. Validate before touching a backend.
+        assertExecArgs(args)
         const picked = await pickBackend(exec?.signal)
         const cwd = typeof args.cwd === 'string' && args.cwd ? args.cwd : settings.workRoot || undefined
         const result = await picked.backend.run({
@@ -185,8 +210,9 @@ export function apply(ctx, config = {}) {
           mode: { type: 'string' },
           source: { type: 'string' },
           effective: { type: 'boolean' },
+          persisted: { type: 'boolean' },
         },
-        required: ['mode', 'source', 'effective'],
+        required: ['mode', 'source', 'effective', 'persisted'],
         additionalProperties: false,
       },
       render: (_args, value) =>
@@ -198,9 +224,9 @@ export function apply(ctx, config = {}) {
     },
     async execute(args, exec) {
       const session = exec?.agent?.session
-      setSandboxMode(session, args.mode)
+      const status = setMode(session, args.mode)
       const resolved = currentResolution(session)
-      return { mode: resolved.mode, source: resolved.source, effective: resolved.effective }
+      return { mode: resolved.mode, source: resolved.source, effective: resolved.effective, persisted: status.persisted }
     },
   })
 
@@ -218,11 +244,12 @@ export function apply(ctx, config = {}) {
           source: { type: 'string' },
           effective: { type: 'boolean' },
           strategy: { type: 'string' },
+          persistence: { type: 'string' },
           activeBackend: { oneOf: [{ type: 'string' }, { type: 'null' }] },
           capacity: { oneOf: [{ type: 'string' }, { type: 'null' }] },
           failed: { type: 'string' },
         },
-        required: ['mode', 'source', 'effective', 'strategy', 'activeBackend', 'capacity', 'failed'],
+        required: ['mode', 'source', 'effective', 'strategy', 'persistence', 'activeBackend', 'capacity', 'failed'],
         additionalProperties: false,
       },
       render: (_args, value) =>
@@ -231,6 +258,7 @@ export function apply(ctx, config = {}) {
             `Sandbox: ${value.mode} (source: ${value.source})`,
             `Backend: ${value.activeBackend ?? 'none'} (strategy: ${value.strategy})`,
             value.capacity ? `Isolation: ${value.capacity}` : 'Isolation: unavailable',
+            `Persistence: ${value.persistence}`,
             value.failed ? `Problems: ${value.failed}` : 'Problems: none',
           ].join('\n'),
         ),
@@ -244,7 +272,6 @@ export function apply(ctx, config = {}) {
         probes = []
       }
       const selection = selectBackend(probes, cfg)
-      const active = selection.ok ? probes.find((entry) => entry.id === selection.id) : null
       const backend = selection.ok ? backends.find((entry) => entry.id === selection.id) : null
       const caps = backend?.capabilities
       return {
@@ -252,6 +279,7 @@ export function apply(ctx, config = {}) {
         source: resolved.source,
         effective: resolved.effective,
         strategy: cfg.strategy,
+        persistence: persistence(),
         activeBackend: selection.ok ? selection.id : null,
         capacity: caps ? `${caps.isolation}/${caps.filesystem}` : null,
         failed: selection.ok ? '' : selection.detail,
@@ -264,19 +292,22 @@ export function apply(ctx, config = {}) {
       name: 'sandbox',
       description: 'Switch the sandbox environment for this session (on/off/auto)',
       input: { hint: 'on | off | auto' },
+      // dsh validates handler results at the registry boundary: a bare string
+      // throws `TypeError: handler must return a CommandResult`.
       handler: async (invocation) => {
         const session = invocation?.agent?.session
         const raw = String(invocation?.rawInput ?? '').trim().toLowerCase()
         if (!raw) {
           const resolved = currentResolution(session)
-          return `Sandbox: ${resolved.mode} (source: ${resolved.source})`
+          return { kind: 'success', text: `Sandbox: ${resolved.mode} (source: ${resolved.source})` }
         }
         if (raw !== 'on' && raw !== 'off' && raw !== 'auto') {
-          return 'Usage: /sandbox on | off | auto'
+          return { kind: 'error', text: 'Usage: /sandbox on | off | auto' }
         }
-        setSandboxMode(session, raw)
+        const status = setMode(session, raw)
         const resolved = currentResolution(session)
-        return `Sandbox: ${resolved.mode} (source: ${resolved.source})`
+        const suffix = status.persisted ? '' : ' (in-memory only: session log unavailable)'
+        return { kind: 'success', text: `Sandbox: ${resolved.mode} (source: ${resolved.source})${suffix}` }
       },
     })
   }

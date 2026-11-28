@@ -1,7 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { apply } from '../src/index.js'
-import { PROJECTION_KEY } from '../src/projection.js'
 import { fakeSession } from './helpers.mjs'
 
 /** Minimal ctx double that records everything the plugin registers. */
@@ -58,13 +57,12 @@ test('apply: only sandbox_exec is conditional', () => {
   assert.equal(conditional[0].definition.name, 'sandbox_exec')
 })
 
-test('apply: registers the /sandbox command, projection and prompt fragment', () => {
+test('apply: registers the /sandbox command and prompt fragment (no projection)', () => {
   const { ctx, registered } = fakeCtx()
   apply(ctx, baseConfig)
   assert.equal(registered.commands.length, 1)
   assert.equal(registered.commands[0].name, 'sandbox')
-  assert.equal(registered.projections.length, 1)
-  assert.equal(registered.projections[0].key, PROJECTION_KEY)
+  assert.equal(registered.projections.length, 0)
   assert.equal(registered.prompts.length, 1)
 })
 
@@ -87,11 +85,15 @@ test('when: on inside the work root', () => {
 test('sandbox_mode: explicit off suppresses the path rule', async () => {
   const { ctx, registered } = fakeCtx()
   apply(ctx, baseConfig)
-  const session = fakeSession({ cwd: 'D:\\dsh\\work\\proj' })
+  const session = fakeSession({ id: 'mode-off', cwd: 'D:\\dsh\\work\\proj' })
   const tool = registered.tools.find((entry) => entry.definition.name === 'sandbox_mode').definition
   const result = await tool.execute({ mode: 'off' }, { agent: { session } })
-  assert.deepEqual(result, { mode: 'off', source: 'session', effective: false })
-  assert.deepEqual(session.events[0], { type: 'sandbox-env/mode', data: { mode: 'off' } })
+  assert.equal(result.mode, 'off')
+  assert.equal(result.source, 'session')
+  assert.equal(result.effective, false)
+  // The old implementation appended a bespoke sandbox-env/mode event, which the
+  // host's read path rejects; nothing may be appended through that path now.
+  assert.equal(session.events.length, 0)
   const when = registered.tools.find((entry) => entry.definition.name === 'sandbox_exec').options.when
   assert.equal(when({ agent: { session } }), false)
 })
@@ -99,27 +101,45 @@ test('sandbox_mode: explicit off suppresses the path rule', async () => {
 test('sandbox_mode: explicit on wins outside the work root', async () => {
   const { ctx, registered } = fakeCtx()
   apply(ctx, baseConfig)
-  const session = fakeSession({ cwd: 'C:\\elsewhere' })
+  const session = fakeSession({ id: 'mode-on', cwd: 'C:\\elsewhere' })
   const tool = registered.tools.find((entry) => entry.definition.name === 'sandbox_mode').definition
   const result = await tool.execute({ mode: 'on' }, { agent: { session } })
-  assert.deepEqual(result, { mode: 'on', source: 'session', effective: true })
+  assert.equal(result.mode, 'on')
+  assert.equal(result.source, 'session')
+  assert.equal(result.effective, true)
+  assert.equal(result.persisted, false) // no host session package in unit tests
 })
 
 test('command: bare /sandbox reports state, args switch it', async () => {
   const { ctx, registered } = fakeCtx()
   apply(ctx, baseConfig)
   const handler = registered.commands[0].handler
-  const session = fakeSession({ cwd: 'C:\\elsewhere' })
-  assert.match(await handler({ agent: { session }, rawInput: '' }), /Sandbox: off/)
-  assert.match(await handler({ agent: { session }, rawInput: 'on' }), /Sandbox: on/)
-  assert.match(await handler({ agent: { session }, rawInput: 'nonsense' }), /Usage/)
+  const session = fakeSession({ id: 'cmd-basic', cwd: 'C:\\elsewhere' })
+  assert.match((await handler({ agent: { session }, rawInput: '' })).text, /Sandbox: off/)
+  assert.match((await handler({ agent: { session }, rawInput: 'on' })).text, /Sandbox: on/)
+  assert.match((await handler({ agent: { session }, rawInput: 'nonsense' })).text, /Usage/)
+})
+
+test('command: results carry the CommandResult discriminant dsh requires', async () => {
+  const { ctx, registered } = fakeCtx()
+  apply(ctx, baseConfig)
+  const handler = registered.commands[0].handler
+  const session = fakeSession({ id: 'cmd-result' })
+
+  const ok = await handler({ agent: { session }, rawInput: 'on' })
+  assert.equal(ok.kind, 'success')
+  assert.equal(typeof ok.text, 'string')
+
+  const bad = await handler({ agent: { session }, rawInput: 'wat' })
+  assert.equal(bad.kind, 'error')
+  assert.equal(typeof bad.text, 'string')
 })
 
 test('prompt: reports the session mode, not the deployment default', () => {
   const { ctx, registered } = fakeCtx()
   apply(ctx, baseConfig)
   const fragment = registered.prompts[0]
-  const session = fakeSession({ cwd: 'C:\\elsewhere' })
+  const session = fakeSession({ id: 'prompt-session', cwd: 'C:\\elsewhere' })
   assert.match(fragment.text({ agent: { session } }), /Sandbox: off/)
 
   const tool = registered.tools.find((entry) => entry.definition.name === 'sandbox_mode').definition

@@ -11,7 +11,7 @@ import { apply } from '../src/index.js'
  */
 
 const TYPES = new Set(['object', 'array', 'string', 'number', 'integer', 'boolean', 'null'])
-const ALLOWED = new Set(['type', 'oneOf', 'properties', 'required', 'additionalProperties', 'items', 'enum', 'const', '$comment', 'title', 'description'])
+const ALLOWED = new Set(['type', 'oneOf', 'properties', 'required', 'additionalProperties', 'items', 'enum', 'const', 'title', 'description'])
 
 function check(node, path, problems) {
   if (node === null || typeof node !== 'object') {

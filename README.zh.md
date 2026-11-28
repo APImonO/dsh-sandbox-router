@@ -4,7 +4,7 @@
 
 [English](README.md) · [中文](README.zh.md)
 
-> **状态：尚未发布到 npm。** 0.1.0 已实现并通过 81 条单元测试；下面同时给出未来的 npm 安装方式和现在可用的本地方式。
+> **状态：尚未发布到 npm。** 0.1.0 已实现并通过 100 条单元测试；下面同时给出未来的 npm 安装方式和现在可用的本地方式。
 
 ---
 
@@ -30,8 +30,8 @@ dsh 已经能决定**一个进程能写哪里**：`read-only` / `workspace-write
 - **按需获得一台真 Linux**：WSL2 发行版（VM 边界）、容器、或远程主机，且**不强依赖 Docker**。
 - **显式开关**：环境关着时 `sandbox_exec` 根本不在工具表里。关掉是"不存在"，不是"建议别用"——零上下文成本，硬调会得到 `unknown tool`。
 - **隔离强度说实话**：每个后端都要声明 `isolation`（`vm` / `container` / `process` / `remote`）和文件语义，这些事实出现在 `sandbox_status` 与系统提示里。
-- **零运行时依赖**：只用 Node 内置测试运行器与 `node:*`。
-- **不装任何东西也能开发**：执行层接受注入的 spawn，81 条单测在没装 WSL / Docker / SSH 的机器上照跑。
+- **零第三方运行时依赖**：只用 `node:*`，外加一个可选的 peer 动态导入 `@deepseek-ai/dsh-session`（缺了就退化成仅内存，不报错）。
+- **不装任何东西也能开发**：执行层接受注入的 spawn，100 条单测在没装 WSL / Docker / SSH 的机器上照跑。
 
 ---
 
@@ -51,7 +51,7 @@ dsh 已经能决定**一个进程能写哪里**：`read-only` / `workspace-write
 ```bash
 git clone https://github.com/APImonO/dsh-sandbox-router.git
 cd dsh-sandbox-router
-node --test            # 81 通过，6 跳过（集成测试）
+node --test            # 100 通过，6 跳过（集成测试）
 ```
 
 然后接进某个 dsh profile，用 CLI：

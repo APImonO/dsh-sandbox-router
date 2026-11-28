@@ -4,7 +4,7 @@
 
 [English](README.md) · [中文](README.zh.md)
 
-> **Status: not published to npm yet.** 0.1.0 is implemented and tested (81 unit tests); the
+> **Status: not published to npm yet.** 0.1.0 is implemented and tested (100 unit tests); the
 > install section below shows both the future npm package and the local-checkout route that works today.
 
 ---
@@ -38,8 +38,8 @@ case is exactly stock dsh.
   fail with `unknown tool`.
 - **Honest about strength.** Every backend declares its isolation (`vm` / `container` / `process` /
   `remote`) and file semantics; those facts appear in `sandbox_status` and in the system prompt.
-- **Zero runtime dependencies.** Node's built-in test runner and `node:*` modules only.
-- **Developable without installing anything.** The exec layer takes an injected spawn, so all 81 unit
+- **Zero third-party runtime dependencies.** Only `node:*` modules, plus one optional peer import of `@deepseek-ai/dsh-session` (loaded lazily; the plugin degrades to memory-only if it is missing).
+- **Developable without installing anything.** The exec layer takes an injected spawn, so all 100 unit
   tests run on a machine with no WSL, Docker or SSH.
 
 ---
@@ -60,7 +60,7 @@ case is exactly stock dsh.
 ```bash
 git clone https://github.com/APImonO/dsh-sandbox-router.git
 cd dsh-sandbox-router
-node --test            # 81 pass, 6 skipped (integration tests)
+node --test            # 100 pass, 6 skipped (integration tests)
 ```
 
 Then add it to a dsh profile, either with the CLI:

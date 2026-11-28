@@ -31,6 +31,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`/sandbox` returned a bare string**, which dsh rejects at the registry boundary
+  (`normalizeResult` requires `{ kind: 'success' | 'error', text }`). Every invocation threw a
+  `TypeError`; the command now returns a proper `CommandResult`.
+- **Sessions could become unreadable.** The mode was appended as a bespoke `sandbox-env/mode` event;
+  event types outside `KNOWN_SESSION_EVENT_TYPES` are rejected on read unless marked `ignorable`, and
+  `Session.append` cannot set that marker. State now goes through
+  `appendPluginRecord(session, 'plugin:sandbox-router/mode', …)`, with a memory-only fallback and a
+  `Persistence` field in `sandbox_status`.
+- **Projection registration was invalid** (missing the required `stateSchema`) and unused; it has been
+  removed rather than faked.
+- **Tool arguments were unvalidated** — dsh validates output schemas, not input arguments. `sandbox_exec`
+  now rejects an empty `command`, a non-string `cwd` and an out-of-range `timeoutMs` before touching a
+  backend.
 - Output capture is now measured in **UTF-8 bytes**, not characters: a CJK-heavy stream can no
   longer occupy three times the configured budget.
 - `systemPrompt` fragments are resolved **per session** (`text(context)`); previously the model could

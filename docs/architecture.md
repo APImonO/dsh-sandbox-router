@@ -43,9 +43,25 @@ case is "behave exactly like stock dsh".
 
 ## State
 
-The mode is one session event, `sandbox-env/mode`, exposed through the `sandboxEnvMode` projection.
-No file is written. That gives replayability, per-session isolation and fork/resume for free — the
-same shape `dsh-sandbox-policy` uses for its own override.
+The mode is a **plugin record**:
+
+```js
+appendPluginRecord(session, 'plugin:sandbox-router/mode', { mode })
+```
+
+`appendPluginRecord` comes from `@deepseek-ai/dsh-session` and is the supported route for out-of-repo
+state. The record carries the envelope's `ignorable: true` marker, so the session read path tolerates
+it on restore, and `pluginRecordOf` reads it back for the next `when`.
+
+**What we deliberately do not do.** An earlier build appended a bespoke event type (`sandbox-env/mode`).
+Event types outside the generated `KNOWN_SESSION_EVENT_TYPES` set are rejected by the read path unless
+they carry `ignorable`, and `Session.append(type, data, opts)` cannot set that marker — so any session
+that had used `/sandbox on` became unreadable on the next open. That was a data-loss bug, not a
+cosmetic one; it is the reason this section exists.
+
+**Degradation.** If the host does not resolve `@deepseek-ai/dsh-session`, the mode is kept in memory
+only and `sandbox_status` reports `Persistence: memory`. Degrading is acceptable; corrupting a session
+is not.
 
 ## Two hard rules for `when`
 
