@@ -44,7 +44,7 @@ test('wsl: run spawns wsl.exe with the distro and a single command element', asy
     '-d',
     'Ubuntu-24.04',
     '--cd',
-    '/mnt/d/dsh/work',
+    '/mnt/d/work',
     '--',
     'bash',
     '-lc',

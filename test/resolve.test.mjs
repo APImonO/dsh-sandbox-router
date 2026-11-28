@@ -15,7 +15,7 @@ test('isUnder: rejects a sibling with a common prefix (no separator)', () => {
 })
 
 test('isUnder: case and separator insensitive', () => {
-  assert.equal(isUnder('d:/DSH/Work/Proj', 'D:\\work'), true)
+  assert.equal(isUnder('d:/Work/Proj', 'D:\\work'), true)
 })
 
 test('isUnder: rejects empty inputs', () => {

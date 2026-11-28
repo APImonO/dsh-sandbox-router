@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { buildArgv, parseDistroList, pickDistro, toWslPath } from '../src/wsl.js'
 
 test('toWslPath: maps a drive path', () => {
-  assert.equal(toWslPath('D:\\work\\x'), '/mnt/d/dsh/work/x')
+  assert.equal(toWslPath('D:\\work\\x'), '/mnt/d/work/x')
 })
 
 test('toWslPath: keeps spaces and non-ascii', () => {
@@ -16,7 +16,7 @@ test('toWslPath: handles a bare drive letter', () => {
 })
 
 test('toWslPath: accepts forward slashes', () => {
-  assert.equal(toWslPath('D:/work'), '/mnt/d/dsh/work')
+  assert.equal(toWslPath('D:/work'), '/mnt/d/work')
 })
 
 test('toWslPath: rejects UNC and relative paths', () => {
@@ -27,7 +27,7 @@ test('toWslPath: rejects UNC and relative paths', () => {
 
 test('buildArgv: assembles distro, cwd and a single command element', () => {
   const argv = buildArgv({ distro: 'Ubuntu-24.04', command: 'uname -a', cwd: 'D:\\work' })
-  assert.deepEqual(argv, ['-d', 'Ubuntu-24.04', '--cd', '/mnt/d/dsh/work', '--', 'bash', '-lc', 'uname -a'])
+  assert.deepEqual(argv, ['-d', 'Ubuntu-24.04', '--cd', '/mnt/d/work', '--', 'bash', '-lc', 'uname -a'])
 })
 
 test('buildArgv: omits --cd when no cwd is given', () => {
