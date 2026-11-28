@@ -25,6 +25,14 @@
     "win32"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/APImonO/dsh-sandbox-router.git"
+  },
+  "bugs": {
+    "url": "https://github.com/APImonO/dsh-sandbox-router/issues"
+  },
+  "homepage": "https://github.com/APImonO/dsh-sandbox-router#readme",
   "keywords": [
     "dsh",
     "deepseek-harness",
