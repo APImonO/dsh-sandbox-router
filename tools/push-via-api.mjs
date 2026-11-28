@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Push the working tree to GitHub through the REST API.
+ * Push the working tree to GitHub through the REST API, including deletions.
  *
  * Why this exists: some networks cannot use `git push` over HTTPS (github.com:443
  * blocked, TLS handshakes reset) while `gh` and api.github.com keep working.
@@ -11,6 +11,8 @@
  *     character as \uXXXX and inflates the request body ~5x.
  *   - Binary files go through a base64 blob; raw bytes in a tree entry's `content`
  *     field make GitHub reject the whole request with 404.
+ *   - Paths present remotely but absent locally are removed with `sha: null`, so
+ *     renamed/deleted docs actually disappear instead of lingering.
  *
  * Requires an authenticated `gh`.
  * Usage:
@@ -57,7 +59,6 @@ function walk(dir, acc = []) {
     if (rel === '.git' || rel.startsWith('.git/')) continue
     if (rel === 'node_modules' || rel.startsWith('node_modules/') || rel.includes('/node_modules/')) continue
     if (entry.endsWith('.tgz')) continue
-    if (excludePatterns.some((pattern) => pattern.test(rel))) continue
     if (statSync(full).isDirectory()) walk(full, acc)
     else acc.push({ rel, full })
   }
@@ -81,7 +82,7 @@ function ghOnce(method, path, body) {
     throw new Error(`empty response for ${method} ${path} :: ${detail.slice(0, 300)}`)
   }
   const parsed = JSON.parse(text)
-  if (parsed && parsed.message && !parsed.sha) {
+  if (parsed && parsed.message && !parsed.sha && !parsed.tree) {
     throw new Error(`${method} ${path} -> ${parsed.message} :: ${JSON.stringify(parsed.errors ?? null).slice(0, 400)}`)
   }
   return parsed
@@ -101,8 +102,9 @@ async function gh(method, path, body) {
 }
 
 try {
-  const files = walk(root)
-  console.log(`files: ${files.length}`)
+  const allLocal = walk(root)
+  const files = allLocal.filter((file) => !excludePatterns.some((pattern) => pattern.test(file.rel)))
+  console.log(`files: ${files.length} (local: ${allLocal.length})`)
 
   const ref = await gh('GET', `/repos/${repo}/git/ref/heads/${branch}`)
   const parent = ref.object.sha
@@ -126,7 +128,15 @@ try {
   }
   console.log(`binaries: ${binaries}`)
 
-  const treeBody = { base_tree: parentInfo.tree.sha, tree: entries }
+  // 远端有、本地没有 → 删除（sha: null）。用 allLocal 判断，避免把 --exclude 掉的文件误删。
+  const localSet = new Set(allLocal.map((file) => file.rel))
+  const remoteTree = await gh('GET', `/repos/${repo}/git/trees/${parentInfo.tree.sha}?recursive=1`)
+  const removals = (remoteTree.tree || [])
+    .filter((node) => node.type === 'blob' && !localSet.has(node.path))
+    .map((node) => ({ path: node.path, mode: '100644', type: 'blob', sha: null }))
+  if (removals.length) console.log(`removals: ${removals.map((node) => node.path).join(', ')}`)
+
+  const treeBody = { base_tree: parentInfo.tree.sha, tree: entries.concat(removals) }
   console.log(`tree body: ${Math.round(JSON.stringify(treeBody).length / 1024)} KB`)
   const tree = await gh('POST', `/repos/${repo}/git/trees`, treeBody)
   console.log(`tree: ${tree.sha.slice(0, 8)}`)
