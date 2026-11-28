@@ -7,7 +7,7 @@ test('config: the flat 0.1.0 shape still works', () => {
     strategy: 'fixed',
     backend: 'local',
     backends: [{ id: 'local' }],
-    workRoot: 'D:\\dsh\\work',
+    workRoot: 'D:\\work',
     defaultMode: 'auto',
     timeoutMs: 60000,
     maxBytes: 8192,
@@ -15,7 +15,7 @@ test('config: the flat 0.1.0 shape still works', () => {
   assert.equal(config.shape, 'flat')
   assert.equal(config.version, 1)
   assert.equal(config.environment.strategy, 'fixed')
-  assert.equal(config.policy.workRoot, 'D:\\dsh\\work')
+  assert.equal(config.policy.workRoot, 'D:\\work')
   assert.equal(config.limits.timeoutMs, 60000)
 })
 
@@ -23,7 +23,7 @@ test('config: the sectioned shape normalises to the same flat settings', () => {
   const config = normalizeConfig({
     version: 1,
     environment: { strategy: 'first-ready', backends: [{ id: 'wsl' }] },
-    policy: { defaultMode: 'on', workRoot: 'D:\\dsh\\work' },
+    policy: { defaultMode: 'on', workRoot: 'D:\\work' },
     limits: { timeoutMs: 45000, maxBytes: 4096 },
   })
   assert.equal(config.shape, 'sectioned')

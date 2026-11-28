@@ -36,7 +36,7 @@ const baseConfig = {
   strategy: 'fixed',
   backend: 'local',
   backends: [{ id: 'local' }],
-  workRoot: 'D:\\dsh\\work',
+  workRoot: 'D:\\work',
   defaultMode: 'auto',
 }
 
@@ -78,14 +78,14 @@ test('when: on inside the work root', () => {
   const { ctx, registered } = fakeCtx()
   apply(ctx, baseConfig)
   const when = registered.tools.find((entry) => entry.definition.name === 'sandbox_exec').options.when
-  const session = fakeSession({ cwd: 'D:\\dsh\\work\\proj' })
+  const session = fakeSession({ cwd: 'D:\\work\\proj' })
   assert.equal(when({ agent: { session } }), true)
 })
 
 test('sandbox_mode: explicit off suppresses the path rule', async () => {
   const { ctx, registered } = fakeCtx()
   apply(ctx, baseConfig)
-  const session = fakeSession({ id: 'mode-off', cwd: 'D:\\dsh\\work\\proj' })
+  const session = fakeSession({ id: 'mode-off', cwd: 'D:\\work\\proj' })
   const tool = registered.tools.find((entry) => entry.definition.name === 'sandbox_mode').definition
   const result = await tool.execute({ mode: 'off' }, { agent: { session } })
   assert.equal(result.mode, 'off')

@@ -9,7 +9,7 @@
       name: dsh-sandbox-router
       config:
         strategy: first-ready
-        workRoot: 'D:\\dsh\\work'
+        workRoot: 'D:\\work'
         defaultMode: auto
         backends:
           - id: wsl

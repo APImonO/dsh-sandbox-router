@@ -10,7 +10,7 @@
       name: dsh-sandbox-router
       config:
         strategy: first-ready
-        workRoot: 'D:\\dsh\\work'
+        workRoot: 'D:\\work'
         timeoutMs: 120000
         maxBytes: 262144
         backends:

@@ -17,7 +17,7 @@
               image: ubuntu:24.04
         policy:               # 什么时候开
           defaultMode: auto
-          workRoot: 'D:\\dsh\\work'
+          workRoot: 'D:\\work'
         limits:               # 一次能花多少
           timeoutMs: 120000
           maxBytes: 262144

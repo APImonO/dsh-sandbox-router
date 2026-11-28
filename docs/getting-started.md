@@ -68,7 +68,7 @@ dsh plugin --profile desktop add link:D:/path/to/dsh-sandbox-router
             - id: wsl
               distro: Ubuntu-24.04
         policy:
-          workRoot: 'D:\\dsh\\work'
+          workRoot: 'D:\\work'
 ```
 
 然后**重启 dsh**（插件在启动时装配）。
@@ -109,7 +109,7 @@ Sandbox: off (source: default)
 
 ## 5. 日常怎么用
 
-- **不想每次手动开**：把会话工作目录放在 `policy.workRoot` 下面（默认 `D:\dsh\work`），进这个目录就自动开
+- **不想每次手动开**：把会话工作目录放在 `policy.workRoot` 下面（默认 `D:\work`），进这个目录就自动开
 - **临时关一下**：`/sandbox off`，会同时压过目录规则
 - **恢复自动**：`/sandbox auto`
 

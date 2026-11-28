@@ -37,7 +37,7 @@ test('wsl: probe reports a missing distro with an install hint', async () => {
 test('wsl: run spawns wsl.exe with the distro and a single command element', async () => {
   const spawn = fakeSpawn({ stdout: 'ok' })
   const backend = createWslBackend({ distro: 'Ubuntu-24.04', spawn })
-  const result = await backend.run({ command: 'uname -a', cwd: 'D:\\dsh\\work' })
+  const result = await backend.run({ command: 'uname -a', cwd: 'D:\\work' })
   assert.equal(result.backendId, 'wsl')
   assert.equal(result.stdout, 'ok')
   assert.deepEqual(spawn.calls[0], [
@@ -69,11 +69,11 @@ test('docker: probe reports the server version', async () => {
 test('docker: run bind-mounts the workspace', async () => {
   const spawn = fakeSpawn({ stdout: 'ok' })
   const backend = createDockerBackend({ image: 'ubuntu:24.04', spawn })
-  const result = await backend.run({ command: 'ls', cwd: 'D:\\dsh\\work' })
+  const result = await backend.run({ command: 'ls', cwd: 'D:\\work' })
   assert.equal(result.backendId, 'docker')
   const argv = spawn.calls[0]
   assert.ok(argv.includes('-v'))
-  assert.ok(argv.includes('D:\\dsh\\work:/workspace'))
+  assert.ok(argv.includes('D:\\work:/workspace'))
   assert.ok(argv.includes('ubuntu:24.04'))
 })
 

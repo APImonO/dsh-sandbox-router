@@ -37,7 +37,7 @@ export function fakeSpawn(plan = {}) {
 }
 
 /** A session double that records appended events. */
-export function fakeSession({ cwd = 'D:\\dsh\\work\\demo', id = 'session-1' } = {}) {
+export function fakeSession({ cwd = 'D:\\work\\demo', id = 'session-1' } = {}) {
   const events = []
   return {
     id,

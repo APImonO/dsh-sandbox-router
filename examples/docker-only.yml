@@ -10,7 +10,7 @@
       config:
         strategy: fixed
         backend: docker
-        workRoot: 'D:\\dsh\\work'
+        workRoot: 'D:\\work'
         timeoutMs: 300000          # cold container start plus a real build
         backends:
           - id: docker

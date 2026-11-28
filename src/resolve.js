@@ -17,7 +17,7 @@ function normalize(value) {
 /**
  * Whether `cwd` is `root` itself or lives underneath it.
  *
- * Deliberately separator-aware: `D:\dsh\workaround` is NOT under `D:\dsh\work`.
+ * Deliberately separator-aware: `D:\workaround` is NOT under `D:\work`.
  *
  * @param {string} cwd
  * @param {string} root

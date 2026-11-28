@@ -8,7 +8,7 @@
       name: dsh-sandbox-router
       config:
         strategy: first-ready
-        workRoot: 'D:\\dsh\\work'
+        workRoot: 'D:\\work'
         backends:
           - id: wsl
             distro: Ubuntu-24.04

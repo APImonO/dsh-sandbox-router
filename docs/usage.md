@@ -21,7 +21,7 @@
 3. 都没有 → 用配置里的 defaultMode
 ```
 
-**为什么 `off` 会压过目录规则**：你在 `D:\dsh\work\x` 里说"关掉"，如果目录规则还能把它打开，那这个"关"就没意义。
+**为什么 `off` 会压过目录规则**：你在 `D:\work\x` 里说"关掉"，如果目录规则还能把它打开，那这个"关"就没意义。
 
 ---
 
@@ -30,7 +30,7 @@
 ```json
 {
   "command": "npm test",
-  "cwd": "D:\\dsh\\work\\proj",
+  "cwd": "D:\\work\\proj",
   "timeoutMs": 120000
 }
 ```
@@ -109,7 +109,7 @@
 
 ```yaml
 policy:
-  workRoot: 'D:\\dsh\\work'
+  workRoot: 'D:\\work'
 ```
 
 ### 需要可复现的环境

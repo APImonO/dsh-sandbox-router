@@ -17,7 +17,7 @@
               image: ubuntu:24.04
         policy:
           defaultMode: auto
-          workRoot: 'D:\\dsh\\work'
+          workRoot: 'D:\\work'
         limits:
           timeoutMs: 180000
           maxBytes: 524288

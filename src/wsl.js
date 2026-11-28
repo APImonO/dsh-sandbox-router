@@ -8,7 +8,7 @@
 /**
  * Map an absolute Windows path to its WSL view.
  *
- * `D:\dsh\work\x` -> `/mnt/d/dsh/work/x`
+ * `D:\work\x` -> `/mnt/d/dsh/work/x`
  *
  * UNC paths are rejected: they cannot be mapped deterministically.
  *

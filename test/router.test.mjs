@@ -58,8 +58,8 @@ test('validateConfig: workRoot must be a string when provided', () => {
 })
 
 test('validateConfig: returns normalised settings', () => {
-  const config = validateConfig({ workRoot: 'D:\\dsh\\work', defaultMode: 'on', timeoutMs: 5000, maxBytes: 4096, backends: [{ id: 'wsl' }] })
-  assert.equal(config.workRoot, 'D:\\dsh\\work')
+  const config = validateConfig({ workRoot: 'D:\\work', defaultMode: 'on', timeoutMs: 5000, maxBytes: 4096, backends: [{ id: 'wsl' }] })
+  assert.equal(config.workRoot, 'D:\\work')
   assert.equal(config.defaultMode, 'on')
   assert.equal(config.timeoutMs, 5000)
   assert.equal(config.maxBytes, 4096)

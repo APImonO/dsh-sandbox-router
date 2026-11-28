@@ -6,7 +6,7 @@ import { MODES, RECORD_TYPE, assertMode, modeOf, persistence, setMode } from '..
 function fakeSession({ id = 'session-1', events = [] } = {}) {
   return {
     id,
-    header: { cwd: 'D:\\dsh\\work' },
+    header: { cwd: 'D:\\work' },
     events,
     ownEvents() {
       return events
