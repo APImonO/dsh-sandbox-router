@@ -1,0 +1,29 @@
+# The unified (sectioned) config, all five sections populated.
+#
+# `provisioning` and `network` are declared here but not applied yet: provisioning
+# lands in 0.2, network enforcement in 0.3. They are validated now so a typo does
+# not sit silent for a release.
+- insert:
+    - id: sandbox-router
+      name: dsh-sandbox-router
+      config:
+        version: 1
+        environment:
+          strategy: first-ready
+          backends:
+            - id: wsl
+              distro: Ubuntu-24.04
+            - id: docker
+              image: ubuntu:24.04
+        policy:
+          defaultMode: auto
+          workRoot: 'D:\\dsh\\work'
+        limits:
+          timeoutMs: 180000
+          maxBytes: 524288
+        provisioning:
+          profile: dev
+          packages: [jq, ripgrep]
+        network:
+          egress: allowlist
+          allow: [registry.npmjs.org, pypi.org]

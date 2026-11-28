@@ -7,6 +7,7 @@
  */
 import { resolveMode } from './resolve.js'
 import { validateConfig, probeAll, selectBackend } from './router.js'
+import { normalizeConfig } from './config.js'
 import { createLocalBackend } from './backends/local.js'
 import { createWslBackend } from './backends/wsl.js'
 import { createDockerBackend } from './backends/docker.js'
@@ -43,7 +44,8 @@ export function apply(ctx, config = {}) {
     throw new Error('sandbox-router requires ctx.tools.register')
   }
 
-  const cfg = validateConfig(config)
+  const normalized = normalizeConfig(config)
+  const cfg = normalized.flat
   const settings = {
     workRoot: cfg.workRoot,
     defaultMode: cfg.defaultMode,
@@ -215,18 +217,19 @@ export function apply(ctx, config = {}) {
           mode: { type: 'string' },
           source: { type: 'string' },
           effective: { type: 'boolean' },
+          strategy: { type: 'string' },
           activeBackend: { oneOf: [{ type: 'string' }, { type: 'null' }] },
           capacity: { oneOf: [{ type: 'string' }, { type: 'null' }] },
           failed: { type: 'string' },
         },
-        required: ['mode', 'source', 'effective', 'activeBackend', 'capacity', 'failed'],
+        required: ['mode', 'source', 'effective', 'strategy', 'activeBackend', 'capacity', 'failed'],
         additionalProperties: false,
       },
       render: (_args, value) =>
         text(
           [
             `Sandbox: ${value.mode} (source: ${value.source})`,
-            `Backend: ${value.activeBackend ?? 'none'}`,
+            `Backend: ${value.activeBackend ?? 'none'} (strategy: ${value.strategy})`,
             value.capacity ? `Isolation: ${value.capacity}` : 'Isolation: unavailable',
             value.failed ? `Problems: ${value.failed}` : 'Problems: none',
           ].join('\n'),
@@ -248,6 +251,7 @@ export function apply(ctx, config = {}) {
         mode: resolved.mode,
         source: resolved.source,
         effective: resolved.effective,
+        strategy: cfg.strategy,
         activeBackend: selection.ok ? selection.id : null,
         capacity: caps ? `${caps.isolation}/${caps.filesystem}` : null,
         failed: selection.ok ? '' : selection.detail,

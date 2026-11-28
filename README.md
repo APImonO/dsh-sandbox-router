@@ -144,24 +144,35 @@ hits the cap, and every result line names the backend and its isolation level:
 
 ## Configuration
 
+One config, five sections. The flat 0.1.0 keys still work, but the sectioned shape is the one that keeps
+growing parts apart:
+
 ```yaml
 - id: sandbox-router
   name: dsh-sandbox-router
   config:
-    strategy: first-ready          # or "fixed"
-    backend: null                  # required when strategy is "fixed"
-    workRoot: 'D:\\dsh\\work'      # sessions under this directory turn the sandbox on
-    defaultMode: auto              # on | off | auto
-    timeoutMs: 120000
-    maxBytes: 262144
-    backends:
-      - id: wsl
-        distro: Ubuntu-24.04       # null = auto-detect when exactly one distro exists
-      - id: docker
-        image: ubuntu:24.04
+    version: 1
+    environment:                 # which backend runs the command
+      strategy: first-ready      # or "fixed"
+      backends:
+        - id: wsl
+          distro: Ubuntu-24.04   # null = auto-detect when exactly one distro exists
+        - id: docker
+          image: ubuntu:24.04
+    policy:                      # when the environment turns on
+      defaultMode: auto          # on | off | auto
+      workRoot: 'D:\\dsh\\work'
+    limits:
+      timeoutMs: 120000
+      maxBytes: 262144           # per stream, UTF-8 bytes
+    provisioning:                # declared now, applied in 0.2
+      profile: dev
+    network:                     # declared now, enforced in 0.3
+      egress: full
 ```
 
-Every key, including the `auto` precedence rules: [docs/configuration.md](docs/configuration.md).
+Every key, the flat→sectioned migration table, and the honest list of what *cannot* live here
+(`/etc/wsl.conf`, `.wslconfig`, the permission axis): [docs/configuration.md](docs/configuration.md).
 
 ---
 

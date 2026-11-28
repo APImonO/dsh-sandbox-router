@@ -22,6 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Capability declarations reported in `sandbox_status` and injected into the system prompt.
 - 81 unit tests, runnable with `node --test` and no backend installed.
 
+### Changed
+
+- Configuration accepts a **sectioned, versioned shape** (`environment` / `policy` / `limits` /
+  `provisioning` / `network`) alongside the original flat keys. Both normalise to the same settings;
+  unknown keys are rejected in either shape.
+- `sandbox_status` now reports the routing `strategy`, so an automatic backend pick is never invisible.
+
 ### Fixed
 
 - Output capture is now measured in **UTF-8 bytes**, not characters: a CJK-heavy stream can no

@@ -132,24 +132,33 @@ dsh  ▸ [sandbox_exec] npm test → 42 passing（退出码 0 · 1.8s）
 
 ## 配置
 
+一份配置，五个区。0.1.0 的扁平键仍然能用，但分区写法更适合长期生长：
+
 ```yaml
 - id: sandbox-router
   name: dsh-sandbox-router
   config:
-    strategy: first-ready          # 或 "fixed"
-    backend: null                  # strategy 为 fixed 时必填
-    workRoot: 'D:\\dsh\\work'      # 工作目录在此之下 → 自动开启
-    defaultMode: auto              # on | off | auto
-    timeoutMs: 120000
-    maxBytes: 262144
-    backends:
-      - id: wsl
-        distro: Ubuntu-24.04       # null = 唯一发行版时自动识别
-      - id: docker
-        image: ubuntu:24.04
+    version: 1
+    environment:                 # 哪个后端执行
+      strategy: first-ready      # 或 "fixed"
+      backends:
+        - id: wsl
+          distro: Ubuntu-24.04   # null = 唯一发行版时自动识别
+        - id: docker
+          image: ubuntu:24.04
+    policy:                      # 什么时候开启
+      defaultMode: auto          # on | off | auto
+      workRoot: 'D:\\dsh\\work'
+    limits:
+      timeoutMs: 120000
+      maxBytes: 262144           # 每个流，UTF-8 字节
+    provisioning:                # 现在声明，0.2 生效
+      profile: dev
+    network:                     # 现在声明，0.3 生效
+      egress: full
 ```
 
-全部键位与 `auto` 的优先级规则：[docs/configuration.md](docs/configuration.md)。
+全部键位、扁平→分区的迁移表、以及**哪些东西注定不能写在这里**（`/etc/wsl.conf`、`.wslconfig`、权限轴）：[docs/configuration.md](docs/configuration.md)。
 
 ---
 
