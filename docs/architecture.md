@@ -2,7 +2,7 @@
 
 ![Layered architecture](architecture.png)
 
-> Editable source: [architecture.drawio](architecture.drawio) · vector: [architecture.svg](architecture.svg)
+> 图是导出的 PNG；可编辑源（.drawio / .svg）不入库，需要改图时找维护者要。
 
 ## Two orthogonal axes
 
