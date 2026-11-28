@@ -44,5 +44,17 @@ characters.
 
 ## Pushing in restricted networks
 
-If `git push` cannot reach `github.com:443`, use `tools/push-via-api.ps1` (requires an authenticated
-`gh`). It creates the same commit through the REST API.
+If `git push` cannot reach `github.com:443`, use `tools/push-via-api.mjs` (requires an authenticated
+`gh`; it creates the same commit through the REST API):
+
+```bash
+node tools/push-via-api.mjs --repo owner/name --message "feat: ..."
+```
+
+## Where things live
+
+- **User documentation**: `docs/` — getting-started, usage, configuration, backends, troubleshooting,
+  security, FAQ
+- **Design and the structure diagram**: `docs/architecture.md`
+- **Tests**: `test/` — every test injects a fake spawn, so the suite runs with no backend installed
+- **Backend contract** (how to add one): the “Adding a backend” section above

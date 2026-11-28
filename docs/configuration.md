@@ -1,16 +1,6 @@
-# Configuration reference
+# 配置
 
-There are two accepted shapes. They normalise to the same settings, so pick one and stay with it.
-
-- **Sectioned** (recommended, versioned): `environment` / `policy` / `limits` / `provisioning` / `network`
-- **Flat** (the 0.1.0 shape, still supported): `strategy` / `backends` / `workRoot` / …
-
-Unknown keys are rejected in both shapes — a typo fails at load time instead of leaving the sandbox
-silently off.
-
----
-
-## Sectioned shape
+一份配置，五个区。扁平写法（`strategy`、`backends`… 直接写在顶层）也仍然可用。
 
 ```yaml
 - insert:
@@ -18,152 +8,112 @@ silently off.
       name: dsh-sandbox-router
       config:
         version: 1
-        environment:              # WHICH backend runs the command
+        environment:          # 在哪跑
           strategy: first-ready
           backends:
             - id: wsl
               distro: Ubuntu-24.04
             - id: docker
               image: ubuntu:24.04
-        policy:                   # WHEN the environment is on
+        policy:               # 什么时候开
           defaultMode: auto
           workRoot: 'D:\\dsh\\work'
-        limits:                   # HOW MUCH a call may take
+        limits:               # 一次能花多少
           timeoutMs: 120000
           maxBytes: 262144
-        provisioning:             # WHAT is installed (declared now, applied in 0.2)
+        provisioning:         # 里面装什么（0.2 生效）
           profile: dev
-          packages: [jq, ripgrep]
-        network:                  # egress policy (declared now, enforced in 0.3)
+        network:              # 出网策略（0.3 生效）
           egress: full
 ```
 
-### `environment`
+写错键名会在加载时直接报错，不会静默失效。
 
-| Key | Type | Default | Meaning |
+---
+
+## environment
+
+| 键 | 取值 | 默认 | 说明 |
 |---|---|---|---|
-| `strategy` | `first-ready` \| `fixed` | `first-ready` | how a backend is picked |
-| `backend` | string \| null | `null` | required when `strategy: fixed` |
-| `backends` | array | `[]` | ordered candidates; ids must be unique |
+| `strategy` | `first-ready` / `fixed` | `first-ready` | 按顺序试，还是钉死一个 |
+| `backend` | 后端 id | 无 | `strategy: fixed` 时必填 |
+| `backends` | 列表 | 空 | 候选后端，id 不能重复 |
 
-### `policy`
+后端各自的参数：
 
-| Key | Type | Default | Meaning |
+| 后端 | 参数 | 说明 |
+|---|---|---|
+| `wsl` | `distro` | 发行版名；不填且只装了一个就自动识别 |
+| `docker` | `image` | 镜像名，默认 `ubuntu:24.04` |
+| `ssh` | `host` | `user@host` 或 ssh 别名 |
+| `local` | 无 | 无隔离，只能配在 `fixed` 里 |
+
+> `local` 不能出现在 `first-ready` 列表里——否则"沙箱不可用"时会悄悄退化成"直接在宿主跑"。
+
+---
+
+## policy
+
+| 键 | 取值 | 默认 | 说明 |
 |---|---|---|---|
-| `defaultMode` | `on` \| `off` \| `auto` | `auto` | mode before any session override |
-| `workRoot` | string | `''` | sessions whose cwd is under it turn the sandbox on |
+| `defaultMode` | `on` / `off` / `auto` | `auto` | 会话没表态时的默认 |
+| `workRoot` | 路径 | 空 | 工作目录在此之下，`auto` 时会自动开启 |
 
-An explicit `/sandbox off` suppresses `workRoot`; `/sandbox auto` restores it.
-
-### `limits`
-
-| Key | Type | Default | Range | Meaning |
-|---|---|---|---|---|
-| `timeoutMs` | integer | `120000` | 1000–3600000 | default and cap for one command |
-| `maxBytes` | integer | `262144` | 1024–16777216 | capture budget **per stream**, in UTF-8 bytes |
-
-### `provisioning` (declared, applied in 0.2)
-
-| Key | Type | Meaning |
-|---|---|---|
-| `profile` | `minimal` \| `dev` \| `data` \| `none` | package set to install into the environment |
-| `packages` | string[] | extra packages on top of the profile |
-| `script` | string | path to a bootstrap script, run after the profile |
-
-Validation happens today; nothing is installed yet.
-
-### `network` (declared, enforced in 0.3)
-
-| Key | Type | Meaning |
-|---|---|---|
-| `egress` | `full` \| `allowlist` | outbound policy |
-| `allow` | string[] | hosts allowed when `egress: allowlist` (must be non-empty) |
+`/sandbox off` 会压过 `workRoot`；`/sandbox auto` 恢复自动判定。
 
 ---
 
-## Flat shape
+## limits
 
-Identical semantics, no version field:
+| 键 | 默认 | 范围 | 说明 |
+|---|---|---|---|
+| `timeoutMs` | `120000` | 1000–3600000 | 单条命令的超时（也是上限） |
+| `maxBytes` | `262144` | 1024–16777216 | stdout / stderr **各自**的捕获上限（UTF-8 字节） |
 
-```yaml
-config:
-  strategy: first-ready
-  backend: null
-  backends: [{ id: wsl, distro: Ubuntu-24.04 }]
-  workRoot: 'D:\\dsh\\work'
-  defaultMode: auto
-  timeoutMs: 120000
-  maxBytes: 262144
-```
+---
 
-## Migration
+## provisioning（0.2 生效）
 
-| Flat key | Sectioned key |
+现在只做校验，不会真的装东西。
+
+| 键 | 取值 | 说明 |
+|---|---|---|
+| `profile` | `minimal` / `dev` / `data` / `none` | 预装包集合 |
+| `packages` | 字符串数组 | 在 profile 之上追加 |
+| `script` | 路径 | 自定义初始化脚本 |
+
+## network（0.3 生效）
+
+| 键 | 取值 | 说明 |
+|---|---|---|
+| `egress` | `full` / `allowlist` | 出网策略 |
+| `allow` | 字符串数组 | `allowlist` 时必填且非空 |
+
+---
+
+## 哪些设置不在这个文件里
+
+这点值得先知道，免得找了半天：
+
+| 设置 | 实际在哪 | 谁生效 |
+|---|---|---|
+| `/etc/wsl.conf`（automount、interop） | 发行版内部 | 你，或 0.2 的 provisioning |
+| `.wslconfig`（内存、CPU） | `%USERPROFILE%\.wslconfig` | 你（插件改不了） |
+| 权限策略（`read-only` 等） | dsh 自己的 `/permission` | dsh 核心 |
+| 会话开关（on/off/auto） | 会话记录 | `/sandbox` 或 `sandbox_mode` |
+
+**`automount` 不是本插件的配置项**——它决定沙箱能不能读你的盘，改法是进发行版编辑 `/etc/wsl.conf`。
+
+---
+
+## 示例
+
+`examples/` 目录里有四份可直接抄的配置：
+
+| 文件 | 场景 |
 |---|---|
-| `strategy` | `environment.strategy` |
-| `backend` | `environment.backend` |
-| `backends` | `environment.backends` |
-| `defaultMode` | `policy.defaultMode` |
-| `workRoot` | `policy.workRoot` |
-| `timeoutMs` | `limits.timeoutMs` |
-| `maxBytes` | `limits.maxBytes` |
-
-Both shapes can be read by the same version, so migration is optional.
-
----
-
-## Where the rest of the configuration lives
-
-This is the honest part: not everything is expressible here, because not everything runs in the plugin.
-
-| Setting | Lives in | Applied by |
-|---|---|---|
-| backend choice, workRoot, limits | plugin config (above) | this plugin, at load |
-| session on/off | session event `sandbox-env/mode` | `/sandbox` or `sandbox_mode` |
-| permission axis (`read-only` / …) | dsh core (`/permission`, settings) | **not this plugin** |
-| `/etc/wsl.conf` (automount, interop, user) | inside the distro | you, or `provisioning` in 0.2 |
-| `.wslconfig` (memory, CPUs, swap) | `%USERPROFILE%\.wslconfig` | you (host file, outside the plugin) |
-| Docker image contents | the image you name | `docker build` |
-| SSH host and keys | your ssh config | you |
-
-Two practical consequences:
-
-1. **`automount` is not a plugin setting.** Turning it off changes what the sandbox can read, and it is
-   applied by editing `/etc/wsl.conf` inside the distro. The plugin only *reports* the resulting
-   isolation honestly.
-2. **The permission axis is not ours to configure.** If you want `read-only` sessions, that is
-   `/permission read-only` in dsh core; this plugin just keeps running commands wherever the
-   environment axis points.
-
----
-
-## Validation rules
-
-Everything below throws at load time:
-
-- unknown key in either shape
-- unsupported `version`
-- duplicate backend id
-- `strategy: fixed` without a listed `backend`
-- `local` inside a `first-ready` list (no isolation, no silent fallback)
-- `timeoutMs` / `maxBytes` outside their ranges or non-integer
-- `defaultMode` not one of `on` / `off` / `auto`
-- `workRoot` that is not a string
-- `provisioning.profile` outside the set, `packages` / `allow` not arrays of strings
-- `network.egress: allowlist` with an empty `allow`
-
-## Runtime files
-
-**None.** The mode is a session event, not a file; there is no cache directory and nothing to clean up.
-See [architecture.md](architecture.md#state).
-
-## Environment variables (tests only)
-
-| Variable | Used by |
-|---|---|
-| `DSH_SANDBOX_INTEGRATION=1` | enables `test/integration` |
-| `DSH_WSL_DISTRO` | distro for the wsl integration test |
-| `DSH_DOCKER_IMAGE` | image for the docker integration test |
-| `DSH_SSH_HOST` | host for the ssh integration test |
-
-None of these affect the plugin at runtime.
+| `minimal-wsl.yml` | 只用 WSL，按目录自动开 |
+| `wsl-with-docker-fallback.yml` | WSL 优先，不行退 Docker |
+| `docker-only.yml` | 固定 Docker，不可用就报错 |
+| `local-no-isolation.yml` | 显式无隔离（测试用） |
+| `unified-config.yml` | 五个区都写满的完整示例 |

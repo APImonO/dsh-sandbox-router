@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Integration tests for real backends, opt-in via `DSH_SANDBOX_INTEGRATION=1`.
 
+### Changed
+
+- Documentation is organised for **users** first: getting-started, usage, configuration, backends,
+  troubleshooting, security, FAQ. Internal design notes moved out of the reading path; the structure
+  diagram stays in `docs/architecture.md`.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added
