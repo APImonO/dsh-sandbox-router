@@ -1,0 +1,17 @@
+# Local backend: no isolation at all.
+#
+# This exists for two reasons only:
+#   1. exercising the tool plumbing on a machine with no WSL/Docker/SSH
+#   2. an explicit "run it here" when you have decided the risk is acceptable
+#
+# It is refused in `first-ready` lists by configuration validation, so it can
+# never be reached by fallback. sandbox_status will report isolation=process.
+- insert:
+    - id: sandbox-router
+      name: dsh-sandbox-router
+      config:
+        strategy: fixed
+        backend: local
+        defaultMode: on            # opt in at load time; /sandbox off still works
+        backends:
+          - id: local

@@ -1,0 +1,16 @@
+# WSL2 first, Docker as a fallback.
+#
+# Use this when you want the sandbox to come up even on a machine where WSL is
+# not installed but Docker Desktop is. Probe results are cached for 30 s, so the
+# fallback costs one probe per half minute, not one per command.
+- insert:
+    - id: sandbox-router
+      name: dsh-sandbox-router
+      config:
+        strategy: first-ready
+        workRoot: 'D:\\dsh\\work'
+        backends:
+          - id: wsl
+            distro: Ubuntu-24.04
+          - id: docker
+            image: ubuntu:24.04

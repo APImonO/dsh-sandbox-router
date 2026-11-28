@@ -1,0 +1,16 @@
+# Minimal setup: WSL2 only, sandbox follows the work directory.
+#
+# Behaviour:
+#   - sessions whose cwd is under workRoot get sandbox_exec automatically
+#   - anywhere else the environment is off (the tool is absent, zero prompt cost)
+#   - /sandbox on|off overrides for one session; /sandbox auto returns here
+- insert:
+    - id: sandbox-router
+      name: dsh-sandbox-router
+      config:
+        strategy: first-ready
+        workRoot: 'D:\\dsh\\work'
+        defaultMode: auto
+        backends:
+          - id: wsl
+            distro: null          # auto-detect when exactly one distro is installed

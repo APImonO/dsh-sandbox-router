@@ -1,5 +1,9 @@
 # Architecture
 
+![Layered architecture](architecture.png)
+
+> Editable source: [architecture.drawio](architecture.drawio) · vector: [architecture.svg](architecture.svg)
+
 ## Two orthogonal axes
 
 dsh already has a **permission axis** (`read-only` / `workspace-write` / `danger-full-access`) owned by

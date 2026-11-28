@@ -1,0 +1,17 @@
+# Docker only, pinned.
+#
+# `strategy: fixed` means: if this backend is not ready, the call fails loudly
+# instead of silently using another one. Use it when reproducibility matters more
+# than availability — a build that quietly ran somewhere else is worse than a
+# build that refused to run.
+- insert:
+    - id: sandbox-router
+      name: dsh-sandbox-router
+      config:
+        strategy: fixed
+        backend: docker
+        workRoot: 'D:\\dsh\\work'
+        timeoutMs: 300000          # cold container start plus a real build
+        backends:
+          - id: docker
+            image: node:22-bookworm
