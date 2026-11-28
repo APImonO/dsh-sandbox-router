@@ -1,0 +1,18 @@
+# dsh-sandbox-router bundle patch.
+#
+# One row is enough: the plugin registers its own tools, command, session
+# projection and prompt fragment from `apply()`.
+#
+# `backends` is ordered. With strategy `first-ready` the first ready backend
+# wins; `local` (no isolation) is rejected in that list on purpose.
+- insert:
+    - id: sandbox-router
+      name: dsh-sandbox-router
+      config:
+        strategy: first-ready
+        workRoot: 'D:\\dsh\\work'
+        timeoutMs: 120000
+        maxBytes: 262144
+        backends:
+          - id: wsl
+            distro: null

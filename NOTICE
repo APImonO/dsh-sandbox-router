@@ -1,0 +1,15 @@
+dsh-sandbox-router
+Copyright (c) 2026 dsh-sandbox-router contributors
+
+This project is a community plugin for DeepSeek Harness (dsh). It is not
+affiliated with, endorsed by, or sponsored by DeepSeek.
+
+It does not contain or redistribute source code from DeepSeek Harness. It
+integrates only through the public plugin surface that dsh documents:
+`ctx.tools.register`, `ctx.commands.register`, `ctx.sessionProjections.register`,
+and `ctx.systemPrompt`. Any behavioural assumption about that surface is
+recorded in `docs/compatibility.md` together with the dsh version it was
+checked against.
+
+"DeepSeek", "DeepSeek Harness" and "dsh" are used only to describe
+compatibility. No project logos or trademarks are included.
