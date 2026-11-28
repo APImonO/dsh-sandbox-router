@@ -34,6 +34,37 @@ test('validateConfig: every backend entry needs an id', () => {
   assert.throws(() => validateConfig({ backends: [{}] }), /needs a string id/)
 })
 
+test('validateConfig: duplicate backend ids are rejected', () => {
+  assert.throws(() => validateConfig({ backends: [{ id: 'wsl' }, { id: 'wsl' }] }), /duplicate backend id/)
+})
+
+test('validateConfig: timeoutMs must be an integer in range', () => {
+  assert.throws(() => validateConfig({ timeoutMs: 500 }), /timeoutMs must be an integer/)
+  assert.throws(() => validateConfig({ timeoutMs: 3_600_001 }), /timeoutMs must be an integer/)
+  assert.throws(() => validateConfig({ timeoutMs: 1500.5 }), /timeoutMs must be an integer/)
+})
+
+test('validateConfig: maxBytes must be an integer in range', () => {
+  assert.throws(() => validateConfig({ maxBytes: 10 }), /maxBytes must be an integer/)
+  assert.throws(() => validateConfig({ maxBytes: 16_777_217 }), /maxBytes must be an integer/)
+})
+
+test('validateConfig: defaultMode is checked', () => {
+  assert.throws(() => validateConfig({ defaultMode: 'sometimes' }), /invalid defaultMode/)
+})
+
+test('validateConfig: workRoot must be a string when provided', () => {
+  assert.throws(() => validateConfig({ workRoot: 42 }), /workRoot must be a string/)
+})
+
+test('validateConfig: returns normalised settings', () => {
+  const config = validateConfig({ workRoot: 'D:\\dsh\\work', defaultMode: 'on', timeoutMs: 5000, maxBytes: 4096, backends: [{ id: 'wsl' }] })
+  assert.equal(config.workRoot, 'D:\\dsh\\work')
+  assert.equal(config.defaultMode, 'on')
+  assert.equal(config.timeoutMs, 5000)
+  assert.equal(config.maxBytes, 4096)
+})
+
 test('probeAll: keeps going when one probe throws', async () => {
   const probes = await probeAll([
     { id: 'a', probe: async () => ({ ready: false, reason: 'NOPE' }) },

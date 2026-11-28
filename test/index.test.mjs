@@ -114,3 +114,24 @@ test('command: bare /sandbox reports state, args switch it', async () => {
   assert.match(await handler({ agent: { session }, rawInput: 'on' }), /Sandbox: on/)
   assert.match(await handler({ agent: { session }, rawInput: 'nonsense' }), /Usage/)
 })
+
+test('prompt: reports the session mode, not the deployment default', () => {
+  const { ctx, registered } = fakeCtx()
+  apply(ctx, baseConfig)
+  const fragment = registered.prompts[0]
+  const session = fakeSession({ cwd: 'C:\\elsewhere' })
+  assert.match(fragment.text({ agent: { session } }), /Sandbox: off/)
+
+  const tool = registered.tools.find((entry) => entry.definition.name === 'sandbox_mode').definition
+  return tool.execute({ mode: 'on' }, { agent: { session } }).then(() => {
+    const text = fragment.text({ agent: { session } })
+    assert.match(text, /Sandbox: on/)
+    assert.match(text, /isolation=process/) // first configured backend is `local` in baseConfig
+  })
+})
+
+test('prompt: empty string when there is no session', () => {
+  const { ctx, registered } = fakeCtx()
+  apply(ctx, baseConfig)
+  assert.equal(registered.prompts[0].text({}), '')
+})

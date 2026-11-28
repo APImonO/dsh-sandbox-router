@@ -12,21 +12,41 @@
  */
 
 /**
+ * Validate and normalise the whole plugin configuration.
+ *
+ * Everything that can be checked before a backend is probed is checked here, at
+ * load time, so a typo fails loudly instead of degrading into "the sandbox
+ * silently never turns on".
+ *
  * @param {object} config
  * @param {'first-ready'|'fixed'} [config.strategy]
  * @param {string|null} [config.backend]
  * @param {BackendConfig[]} [config.backends]
- * @returns {{strategy:'first-ready'|'fixed', backend:string|null, backends:BackendConfig[]}}
+ * @param {string} [config.workRoot]
+ * @param {'on'|'off'|'auto'} [config.defaultMode]
+ * @param {number} [config.timeoutMs]
+ * @param {number} [config.maxBytes]
  */
-export function validateConfig({ strategy = 'first-ready', backend = null, backends = [] } = {}) {
+export function validateConfig({
+  strategy = 'first-ready',
+  backend = null,
+  backends = [],
+  workRoot = '',
+  defaultMode = 'auto',
+  timeoutMs = 120000,
+  maxBytes = 262144,
+} = {}) {
   if (strategy !== 'first-ready' && strategy !== 'fixed') {
     throw new Error(`unknown strategy: ${strategy} (expected "first-ready" or "fixed")`)
   }
   const list = Array.isArray(backends) ? backends : []
+  const seen = new Set()
   for (const entry of list) {
     if (!entry || typeof entry.id !== 'string' || !entry.id) {
       throw new Error('every backend entry needs a string id')
     }
+    if (seen.has(entry.id)) throw new Error(`duplicate backend id: ${entry.id}`)
+    seen.add(entry.id)
   }
   if (strategy === 'fixed') {
     if (!backend) throw new Error('strategy "fixed" requires a backend id')
@@ -40,7 +60,17 @@ export function validateConfig({ strategy = 'first-ready', backend = null, backe
         'use strategy "fixed" with backend "local" to opt in explicitly',
     )
   }
-  return { strategy, backend, backends: list }
+  if (typeof workRoot !== 'string') throw new Error('workRoot must be a string')
+  if (!['on', 'off', 'auto'].includes(defaultMode)) {
+    throw new Error(`invalid defaultMode: ${defaultMode} (expected on, off or auto)`)
+  }
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 3600000) {
+    throw new Error(`timeoutMs must be an integer between 1000 and 3600000 (got ${timeoutMs})`)
+  }
+  if (!Number.isInteger(maxBytes) || maxBytes < 1024 || maxBytes > 16777216) {
+    throw new Error(`maxBytes must be an integer between 1024 and 16777216 (got ${maxBytes})`)
+  }
+  return { strategy, backend, backends: list, workRoot, defaultMode, timeoutMs, maxBytes }
 }
 
 /**

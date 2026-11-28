@@ -47,8 +47,20 @@ If an upgrade breaks one of these, the failure is loud at load time rather than 
 
 ## What the model sees
 
-- Environment **on**: `sandbox_exec` exists; the prompt carries a line like
+- Environment **on**: `sandbox_exec` exists in the tool list, and the system prompt carries a line
+  resolved **for the current session** (not the deployment default):
   `Sandbox: on (source=session) · backend=wsl · isolation=vm, filesystem=mounted, automount=true · …`
 - Environment **off**: `sandbox_exec` is absent from the tool list (zero prompt cost). If the model
   still calls it, the host returns the framework text `unknown tool "sandbox_exec"` — the plugin
   cannot change that string, which is why `sandbox_status` tells the model how to recover.
+
+## Known limitations
+
+| Limitation | Effect | Workaround |
+|---|---|---|
+| The session override lives in an in-process mirror, populated on write and on projection `apply` | after a **resume/fork**, a session that was explicitly turned `off` starts from the path rule again | set `defaultMode: off`, or re-issue `/sandbox off` in the resumed session |
+| `when` runs before the backend is probed | the tool can be visible while every backend is down; the call then fails with `SANDBOX_NO_BACKEND` | intentional: hiding the tool would make the failure unexplainable |
+| Output capture is byte-capped | very chatty commands lose their tail (marked `truncated: true`); stdout and stderr each get their own `maxBytes` budget, so one call can capture up to twice that | raise `maxBytes`, or redirect to a file inside the sandbox |
+| Timeout kills the direct child only | for `wsl`, the Linux-side `bash` grandchild may outlive a killed `wsl.exe` | run `wsl --terminate <distro>` if a stray process holds a file; the `docker` backend is immune (`--rm` container) |
+| One backend per call | no per-command backend selection beyond `strategy` | configure a different profile for the other backend |
+| No network policy | all backends default to full egress | apply your own egress rules inside the distro/container |

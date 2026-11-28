@@ -27,7 +27,7 @@ All keys live under the plugin's `config` in `cordis.patch.yml`.
 | `workRoot` | `string` | `''` | sessions whose cwd is under this path run with the sandbox on |
 | `defaultMode` | `'on' \| 'off' \| 'auto'` | `'auto'` | the mode before any session override |
 | `timeoutMs` | `number` | `120000` | default command timeout, also the per-call cap |
-| `maxBytes` | `number` | `262144` | stdout/stderr capture budget per stream |
+| `maxBytes` | `number` | `262144` | capture budget **per stream** (stdout and stderr separately), counted in UTF-8 bytes |
 
 Invalid configuration throws at load time rather than degrading silently. The rules:
 

@@ -50,25 +50,35 @@ export function runCommand({
     }
 
     const startedAt = now()
-    let stdout = ''
-    let stderr = ''
+    /** @type {Buffer[]} */
+    const stdoutChunks = []
+    /** @type {Buffer[]} */
+    const stderrChunks = []
+    const counters = { stdout: 0, stderr: 0 }
     let truncated = false
     let timedOut = false
     let settled = false
 
-    /** Append while respecting the capture budget, marking truncation once exceeded. */
-    const append = (buffer, chunk) => {
-      if (buffer.length >= maxBytes) {
+    /**
+     * Append while respecting a **UTF-8 byte** budget, not a character count.
+     *
+     * Counting characters would let a CJK-heavy stream occupy up to 3x the
+     * configured budget, which is exactly the kind of silent overrun this
+     * project tries to avoid. A cut through a multi-byte sequence is possible at
+     * the boundary; the decoder drops the incomplete tail.
+     */
+    const append = (chunks, channel, chunk) => {
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk), 'utf8')
+      const used = counters[channel]
+      if (used >= maxBytes) {
         truncated = true
-        return buffer
+        return
       }
-      const text = String(chunk)
-      const room = maxBytes - buffer.length
-      if (text.length > room) {
-        truncated = true
-        return buffer + text.slice(0, room)
-      }
-      return buffer + text
+      const room = maxBytes - used
+      const slice = buffer.length > room ? buffer.subarray(0, room) : buffer
+      chunks.push(slice)
+      counters[channel] = used + slice.length
+      if (slice.length < buffer.length) truncated = true
     }
 
     const timer =
@@ -113,10 +123,10 @@ export function runCommand({
     }
 
     child.stdout?.on?.('data', (chunk) => {
-      stdout = append(stdout, chunk)
+      append(stdoutChunks, 'stdout', chunk)
     })
     child.stderr?.on?.('data', (chunk) => {
-      stderr = append(stderr, chunk)
+      append(stderrChunks, 'stderr', chunk)
     })
 
     if (signal && typeof signal.addEventListener === 'function') {
@@ -128,8 +138,8 @@ export function runCommand({
       const aborted = Boolean(signal?.aborted)
       finish({
         exitCode: timedOut || aborted ? null : code,
-        stdout,
-        stderr,
+        stdout: Buffer.concat(stdoutChunks).toString('utf8'),
+        stderr: Buffer.concat(stderrChunks).toString('utf8'),
         truncated,
         durationMs: Math.max(0, now() - startedAt),
         timedOut,

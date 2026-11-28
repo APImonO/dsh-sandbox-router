@@ -4,7 +4,7 @@
 
 [English](README.md) · [中文](README.zh.md)
 
-> **Status: not published to npm yet.** 0.1.0 is implemented and tested (69 unit tests); the
+> **Status: not published to npm yet.** 0.1.0 is implemented and tested (81 unit tests); the
 > install section below shows both the future npm package and the local-checkout route that works today.
 
 ---
@@ -39,7 +39,7 @@ case is exactly stock dsh.
 - **Honest about strength.** Every backend declares its isolation (`vm` / `container` / `process` /
   `remote`) and file semantics; those facts appear in `sandbox_status` and in the system prompt.
 - **Zero runtime dependencies.** Node's built-in test runner and `node:*` modules only.
-- **Developable without installing anything.** The exec layer takes an injected spawn, so all 69 unit
+- **Developable without installing anything.** The exec layer takes an injected spawn, so all 81 unit
   tests run on a machine with no WSL, Docker or SSH.
 
 ---
@@ -60,7 +60,7 @@ case is exactly stock dsh.
 ```bash
 git clone https://github.com/APImonO/dsh-sandbox-router.git
 cd dsh-sandbox-router
-node --test            # 69 pass, 6 skipped (integration tests)
+node --test            # 81 pass, 6 skipped (integration tests)
 ```
 
 Then add it to a dsh profile, either with the CLI:
@@ -131,7 +131,14 @@ Full details, including how to write your own backend: [docs/backends.md](docs/b
 | `/sandbox` | `on` / `off` / `auto` / empty | slash-command equivalent of `sandbox_mode` |
 
 A non-zero exit code is a **result**, not an error. Timeouts and aborts report `exitCode: null` plus
-`timedOut` / `aborted`. Output is truncated at 256 KB by default and marked `truncated: true`.
+`timedOut` / `aborted`. Output is capped **per stream at 256 KB of UTF-8 bytes** by default (not
+characters — a CJK-heavy stream cannot overrun the budget threefold), marked `truncated: true` when it
+hits the cap, and every result line names the backend and its isolation level:
+
+```text
+[stdout…]
+[wsl/vm] exit code 0 · 812ms
+```
 
 ---
 

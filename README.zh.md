@@ -4,7 +4,7 @@
 
 [English](README.md) · [中文](README.zh.md)
 
-> **状态：尚未发布到 npm。** 0.1.0 已实现并通过 69 条单元测试；下面同时给出未来的 npm 安装方式和现在可用的本地方式。
+> **状态：尚未发布到 npm。** 0.1.0 已实现并通过 81 条单元测试；下面同时给出未来的 npm 安装方式和现在可用的本地方式。
 
 ---
 
@@ -31,7 +31,7 @@ dsh 已经能决定**一个进程能写哪里**：`read-only` / `workspace-write
 - **显式开关**：环境关着时 `sandbox_exec` 根本不在工具表里。关掉是"不存在"，不是"建议别用"——零上下文成本，硬调会得到 `unknown tool`。
 - **隔离强度说实话**：每个后端都要声明 `isolation`（`vm` / `container` / `process` / `remote`）和文件语义，这些事实出现在 `sandbox_status` 与系统提示里。
 - **零运行时依赖**：只用 Node 内置测试运行器与 `node:*`。
-- **不装任何东西也能开发**：执行层接受注入的 spawn，69 条单测在没装 WSL / Docker / SSH 的机器上照跑。
+- **不装任何东西也能开发**：执行层接受注入的 spawn，81 条单测在没装 WSL / Docker / SSH 的机器上照跑。
 
 ---
 
@@ -51,7 +51,7 @@ dsh 已经能决定**一个进程能写哪里**：`read-only` / `workspace-write
 ```bash
 git clone https://github.com/APImonO/dsh-sandbox-router.git
 cd dsh-sandbox-router
-node --test            # 69 通过，6 跳过（集成测试）
+node --test            # 81 通过，6 跳过（集成测试）
 ```
 
 然后接进某个 dsh profile，用 CLI：
@@ -121,7 +121,12 @@ dsh  ▸ [sandbox_exec] npm test → 42 passing（退出码 0 · 1.8s）
 | `sandbox_status` | `{}` → `{ mode, source, effective, activeBackend, capacity, failed }` | 永远可见，含真实隔离等级 |
 | `/sandbox` | `on` / `off` / `auto` / 空 | `sandbox_mode` 的斜杠命令等价物 |
 
-**非零退出是结果，不是错误。** 超时与中止返回 `exitCode: null` 并带 `timedOut` / `aborted`；输出默认在 256 KB 截断并标 `truncated: true`。
+**非零退出是结果，不是错误。** 超时与中止返回 `exitCode: null` 并带 `timedOut` / `aborted`；输出**每个流各按 256 KB 的 UTF-8 字节数**截断（不是字符数——中文流不会因此超预算三倍），命中上限时标 `truncated: true`。每条结果的末尾都会写明后端与隔离等级：
+
+```text
+[stdout…]
+[wsl/vm] exit code 0 · 812ms
+```
 
 ---
 

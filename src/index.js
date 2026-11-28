@@ -45,10 +45,10 @@ export function apply(ctx, config = {}) {
 
   const cfg = validateConfig(config)
   const settings = {
-    workRoot: typeof config.workRoot === 'string' ? config.workRoot : '',
-    defaultMode: config.defaultMode === 'on' || config.defaultMode === 'off' ? config.defaultMode : 'auto',
-    timeoutMs: Number(config.timeoutMs) > 0 ? Number(config.timeoutMs) : 120000,
-    maxBytes: Number(config.maxBytes) > 0 ? Number(config.maxBytes) : 262144,
+    workRoot: cfg.workRoot,
+    defaultMode: cfg.defaultMode,
+    timeoutMs: cfg.timeoutMs,
+    maxBytes: cfg.maxBytes,
   }
 
   const backends = cfg.backends.map((entry) => {
@@ -116,20 +116,21 @@ export function apply(ctx, config = {}) {
         schema: {
           type: 'object',
           properties: {
-            exitCode: { type: ['integer', 'null'] },
+            exitCode: { oneOf: [{ type: 'integer' }, { type: 'null' }] },
             stdout: { type: 'string' },
             stderr: { type: 'string' },
             truncated: { type: 'boolean' },
             durationMs: { type: 'number' },
             backendId: { type: 'string' },
+            isolation: { type: 'string' },
           },
-          required: ['exitCode', 'stdout', 'stderr', 'truncated', 'durationMs', 'backendId'],
+          required: ['exitCode', 'stdout', 'stderr', 'truncated', 'durationMs', 'backendId', 'isolation'],
           additionalProperties: false,
         },
         render: (_args, value) => {
           const status = value.exitCode === null ? 'no exit code (timeout or abort)' : `exit code ${value.exitCode}`
           const truncated = value.truncated ? '\n(output truncated)' : ''
-          return text(`${value.stdout}${value.stderr ? `\n[stderr]\n${value.stderr}` : ''}\n[${value.backendId}] ${status} · ${value.durationMs}ms${truncated}`)
+          return text(`${value.stdout}${value.stderr ? `\n[stderr]\n${value.stderr}` : ''}\n[${value.backendId}/${value.isolation}] ${status} · ${value.durationMs}ms${truncated}`)
         },
       },
       timeoutMs: settings.timeoutMs + 15000,
@@ -149,6 +150,7 @@ export function apply(ctx, config = {}) {
           truncated: result.truncated,
           durationMs: result.durationMs,
           backendId: result.backendId,
+          isolation: picked.backend.capabilities?.isolation ?? 'unknown',
         }
       },
     },
@@ -213,8 +215,8 @@ export function apply(ctx, config = {}) {
           mode: { type: 'string' },
           source: { type: 'string' },
           effective: { type: 'boolean' },
-          activeBackend: { type: ['string', 'null'] },
-          capacity: { type: ['string', 'null'] },
+          activeBackend: { oneOf: [{ type: 'string' }, { type: 'null' }] },
+          capacity: { oneOf: [{ type: 'string' }, { type: 'null' }] },
           failed: { type: 'string' },
         },
         required: ['mode', 'source', 'effective', 'activeBackend', 'capacity', 'failed'],
@@ -276,19 +278,31 @@ export function apply(ctx, config = {}) {
   }
 
   if (ctx.systemPrompt && typeof ctx.systemPrompt.context === 'function') {
+    const order =
+      typeof ctx.systemPrompt.getContextOrder === 'function'
+        ? ctx.systemPrompt.getContextOrder('SANDBOX_POLICY')
+        : undefined
     ctx.systemPrompt.context({
       name: 'sandbox:env',
-      text: () => {
-        // The fragment is written without a session handle; it reports the
-        // deployment default and is refined by sandbox_status per session.
-        const resolved = resolveMode({ sessionMode: null, cwd: '', workRoot: '', defaultMode: settings.defaultMode })
-        return describeSandbox({
-          mode: resolved.mode,
-          source: resolved.source,
-          backend: cfg.backends[0]?.id ?? null,
-          capabilities: backends[0]?.capabilities ?? {},
-          detail: {},
-        })
+      ...(order === undefined ? {} : { order }),
+      // The host passes a context; `agent.session` is the only way to state the
+      // *session's* mode rather than the deployment default. Without it the model
+      // would be told "off" while the session is actually on.
+      text: (context) => {
+        try {
+          const session = context?.agent?.session
+          if (!session) return ''
+          const resolved = currentResolution(session)
+          return describeSandbox({
+            mode: resolved.mode,
+            source: resolved.source,
+            backend: cfg.backends[0]?.id ?? null,
+            capabilities: backends[0]?.capabilities ?? {},
+            detail: {},
+          })
+        } catch {
+          return ''
+        }
       },
     })
   }

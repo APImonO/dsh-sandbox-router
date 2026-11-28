@@ -54,6 +54,22 @@ test('runCommand: truncates output at maxBytes and reports it', async () => {
   assert.equal(result.truncated, true)
 })
 
+test('runCommand: the budget is measured in UTF-8 bytes, not characters', async () => {
+  // "汉字" is 2 characters but 6 UTF-8 bytes; a 3-byte budget must cut at "汉".
+  const spawn = fakeSpawn({ stdout: '汉字' })
+  const result = await runCommand({ argv: ['x'], spawn, maxBytes: 3 })
+  assert.equal(result.stdout, '汉')
+  assert.equal(result.truncated, true)
+})
+
+test('runCommand: stdout and stderr have independent budgets', async () => {
+  const spawn = fakeSpawn({ stdout: 'abcd', stderr: 'wxyz' })
+  const result = await runCommand({ argv: ['x'], spawn, maxBytes: 4 })
+  assert.equal(result.stdout, 'abcd')
+  assert.equal(result.stderr, 'wxyz')
+  assert.equal(result.truncated, false)
+})
+
 test('runCommand: a spawn that throws rejects with SANDBOX_EXEC_FAILED', async () => {
   const spawn = () => {
     throw new Error('ENOENT')

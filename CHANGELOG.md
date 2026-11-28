@@ -20,4 +20,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Backends: `local` (no isolation, explicit only), `wsl` (VM), `docker` (container), `ssh` (remote).
 - Routing strategies `first-ready` and `fixed`; probe results cached for 30 s.
 - Capability declarations reported in `sandbox_status` and injected into the system prompt.
-- 69 unit tests, runnable with `node --test` and no backend installed.
+- 81 unit tests, runnable with `node --test` and no backend installed.
+
+### Fixed
+
+- Output capture is now measured in **UTF-8 bytes**, not characters: a CJK-heavy stream can no
+  longer occupy three times the configured budget.
+- `systemPrompt` fragments are resolved **per session** (`text(context)`); previously the model could
+  be told "off" while the session was on.
+- Nullable output fields use `oneOf` instead of a `type` array — the dsh schema subset rejects union
+  type arrays, which would have failed at registration time.
+- Configuration validation now rejects duplicate backend ids, out-of-range `timeoutMs` / `maxBytes`,
+  an unknown `defaultMode` and a non-string `workRoot` at load time.
+- Every execution result names its isolation level (`[wsl/vm]`), so `first-ready` selection is visible
+  without an extra call.
+
+### Tooling
+
+- `npm run lint` — zero-dependency syntax check over `src`/`test`/`scripts`/`tools`, wired into CI.

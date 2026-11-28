@@ -52,6 +52,7 @@
     }
   },
   "scripts": {
+    "lint": "node scripts/lint.mjs",
     "test": "node --test",
     "test:integration": "node --test test/integration"
   },
