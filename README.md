@@ -34,11 +34,16 @@ Prerequisites: Windows, dsh `0.2.2-rc.5`–`0.2.x`, and a backend — WSL2 for m
 (`wsl --install -d Ubuntu-24.04`, then reboot).
 
 ```powershell
-git clone https://github.com/APImonO/dsh-sandbox-router.git
-dsh plugin --profile desktop add link:D:/path/to/dsh-sandbox-router
+dsh plugin --profile web add github:APImonO/dsh-sandbox-router
 ```
 
-Restart dsh. Then:
+`dsh plugin` forwards to pnpm, so this works without an npm release. Then add the config block from
+[getting-started](docs/getting-started.md#装完还要加一段配置) and restart dsh.
+
+> The `desktop` profile is reserved by the Electron app and rejects CLI plugin management — use `web`
+> or the app's built-in command runtime.
+
+Then:
 
 ```text
 /sandbox on         # commands can now go to Linux

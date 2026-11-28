@@ -8,7 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Integration tests for real backends, opt-in via `DSH_SANDBOX_INTEGRATION=1`.
+- `scripts/install.ps1` — checks WSL and the dsh CLI, installs the plugin into a profile, and prints
+  the config snippet plus the verification steps.
+- Install without an npm release: `dsh plugin --profile web add github:APImonO/dsh-sandbox-router`
+  (the CLI forwards to pnpm, so a git spec works today).
 
 ### Changed
 

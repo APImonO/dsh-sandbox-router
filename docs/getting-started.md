@@ -43,20 +43,44 @@ wsl -l -v      # 应列出 VERSION 2 的发行版
 
 ## 3. 安装
 
-> **状态提醒**：0.1.0 目前是 alpha，**还没有发布到 npm**。所以现在只能从仓库装。
+> **状态提醒**：0.1.0 是 alpha，**还没发布到 npm**。但 `dsh plugin` 会把参数转发给 pnpm，
+> 所以可以直接从 GitHub 装——不需要等 npm 发布。
+
+### 方式 A：一条命令（推荐）
+
+```powershell
+dsh plugin --profile web add github:APImonO/dsh-sandbox-router
+```
+
+把 `web` 换成你要用的 profile 名（`web` / `headless` / `sdk`）。
+
+> **`desktop` profile 是例外**：它由 Electron 独占，CLI 拒绝管理。桌面版请在应用内置的
+> 命令运行时里执行同样的 `plugin add`，或改用 `web` profile。
+>
+> 已经用桌面版？最省事的做法是再建一个 `web` profile 专门跑这个插件。
+
+### 方式 B：脚本自检安装
+
+仓库里带了一个会先检查环境、再安装的脚本：
 
 ```powershell
 git clone https://github.com/APImonO/dsh-sandbox-router.git
 cd dsh-sandbox-router
+powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -Profile web
 ```
 
-把它挂进你的 dsh profile（以 `desktop` 为例）：
+它会依次检查 WSL 发行版、`dsh` 是否可用、然后安装并打印下一步的配置片段。
+
+### 方式 C：本地 link（改代码时用）
 
 ```powershell
-dsh plugin --profile desktop add link:D:/path/to/dsh-sandbox-router
+git clone https://github.com/APImonO/dsh-sandbox-router.git
+dsh plugin --profile web add link:D:/path/to/dsh-sandbox-router
 ```
 
-不想用 CLI 的话，手工加到 `cordis.patch.yml`：
+### 装完还要加一段配置
+
+编辑该 profile 的 `cordis.patch.yml`：
 
 ```yaml
 - insert:

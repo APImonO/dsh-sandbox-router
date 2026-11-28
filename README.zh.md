@@ -32,11 +32,15 @@ dsh 已经能决定**一个进程能写哪里**：`read-only` / `workspace-write
 前置：Windows、dsh `0.2.2-rc.5`–`0.2.x`，以及一个后端——多数人用 WSL2（`wsl --install -d Ubuntu-24.04`，然后重启）。
 
 ```powershell
-git clone https://github.com/APImonO/dsh-sandbox-router.git
-dsh plugin --profile desktop add link:D:/path/to/dsh-sandbox-router
+dsh plugin --profile web add github:APImonO/dsh-sandbox-router
 ```
 
-重启 dsh，然后：
+`dsh plugin` 会把参数转发给 pnpm，所以**不用等 npm 发布**也能装。装完按
+[快速开始](docs/getting-started.md#装完还要加一段配置) 加一段配置，然后重启 dsh。
+
+> `desktop` profile 由 Electron 独占，CLI 拒绝管理它——请用 `web`，或在应用内置的命令运行时里装。
+
+然后：
 
 ```text
 /sandbox on         # 之后命令可以进 Linux

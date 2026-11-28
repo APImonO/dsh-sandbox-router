@@ -37,7 +37,15 @@
 
 ## `npm install` 装不了？
 
-因为**还没发布到 npm**。0.1.0 是 alpha，只能从 GitHub 装，见 [getting-started.md](getting-started.md#3-安装)。
+因为**还没发布到 npm**（0.1.0 是 alpha）。
+
+但不用等：`dsh plugin` 会把参数转发给 pnpm，所以可以直接从 GitHub 装：
+
+```powershell
+dsh plugin --profile web add github:APImonO/dsh-sandbox-router
+```
+
+`desktop` profile 是例外——CLI 管不了它，见 [getting-started.md](getting-started.md#3-安装)。
 
 ## 会不会误删我的文件？
 
