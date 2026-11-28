@@ -8,15 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Repository skeleton: license, notice, editor config, CI workflow.
-- Backend interface (`probe` / `run` / optional `create`) with explicit capability declarations.
+- Integration tests for real backends, opt-in via `DSH_SANDBOX_INTEGRATION=1`.
 
-## [0.1.0] - TBD
+## [0.1.0] - 2026-11-28
 
 ### Added
 
 - `sandbox_exec`, `sandbox_mode`, `sandbox_status` tools.
 - `/sandbox on|off|auto` command.
 - Session-scoped environment mode (`sandbox-env/mode` event + `sandboxEnvMode` projection).
-- `local` and `wsl` backends; `first-ready` and `fixed` routing strategies.
-- System prompt fragment stating the active backend and its isolation level.
+- Backends: `local` (no isolation, explicit only), `wsl` (VM), `docker` (container), `ssh` (remote).
+- Routing strategies `first-ready` and `fixed`; probe results cached for 30 s.
+- Capability declarations reported in `sandbox_status` and injected into the system prompt.
+- 69 unit tests, runnable with `node --test` and no backend installed.

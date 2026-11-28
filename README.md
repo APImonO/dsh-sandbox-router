@@ -21,10 +21,12 @@ The two axes are orthogonal by design: turning the sandbox off never weakens the
 
 | Milestone | State |
 |---|---|
-| Repository skeleton, license, CI | in progress |
-| Backend interface + router | in progress |
-| `local` and `wsl` backends | planned for 0.1.0 |
-| `docker` and `ssh` backends | planned for 0.2.0 |
+| Repository skeleton, license, CI | done |
+| Backend interface + router | done |
+| `local` and `wsl` backends | done |
+| Unit tests (69) | done — `node --test` |
+| Integration tests (real WSL/Docker/SSH) | written, opt-in via `DSH_SANDBOX_INTEGRATION=1` |
+| `docker` and `ssh` backends | done (shipped in 0.1.0, opt-in) |
 | Per-task disposable environments | planned for 0.3.0 |
 
 ## Why not just replace the shell executor?
