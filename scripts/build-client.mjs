@@ -89,14 +89,22 @@ try {
   bytes = await buildWithModule()
 } catch (error) {
   const binary = findBinary()
+  const ifPossible = process.argv.includes('--if-possible')
   if (!binary) {
-    console.error('no bundler available: run `npm i` (esbuild is a devDependency) or set ESBUILD_BIN')
-    console.error(error instanceof Error ? error.message : String(error))
-    process.exit(1)
+    // `prepack` runs during `npm publish` and `npm pack`. Failing there would
+    // block a release just because a devDependency is missing, so callers that
+    // pass --if-possible fall back to the committed bundle.
+    if (ifPossible && existsSync(outfile)) {
+      console.warn('no bundler available; using the committed dist/client.js')
+    } else {
+      console.error('no bundler available: run `npm i` (esbuild is a devDependency) or set ESBUILD_BIN')
+      console.error(error instanceof Error ? error.message : String(error))
+      process.exit(1)
+    }
+  } else {
+    console.log(`using existing binary: ${binary}`)
+    buildWithBinary(binary)
   }
-  console.log(`using existing binary: ${binary}`)
-  buildWithBinary(binary)
-  bytes = 0
 }
 
 import { statSync } from 'node:fs'

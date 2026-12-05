@@ -385,6 +385,11 @@ export function apply(ctx, config = {}) {
           return { kind: 'success', text: `Backends: ${listBackends()}` }
         }
 
+        if (raw === 'use auto' || raw === 'use default') {
+          writeState(session, { backend: null })
+          return { kind: 'success', text: 'Backend for this session: auto (deployment order)' }
+        }
+
         if (raw.startsWith('use ')) {
           const id = raw.slice(4).trim()
           if (!id) return { kind: 'error', text: 'Usage: /sandbox use <backend>' }
@@ -394,11 +399,6 @@ export function apply(ctx, config = {}) {
           const status = writeState(session, { backend: id })
           const suffix = status.persisted ? '' : ' (in-memory only)'
           return { kind: 'success', text: `Backend for this session: ${id}${suffix}` }
-        }
-
-        if (raw === 'use auto' || raw === 'use default') {
-          writeState(session, { backend: null })
-          return { kind: 'success', text: 'Backend for this session: auto (deployment order)' }
         }
 
         if (!MODES.includes(/** @type {any} */ (raw))) {

@@ -155,3 +155,72 @@ test('prompt: empty string when there is no session', () => {
   apply(ctx, baseConfig)
   assert.equal(registered.prompts[0].text({}), '')
 })
+
+// ── /sandbox 命令表面 ────────────────────────────────────────────────────────
+// 这些断言锁住的是「界面和命令行共用同一套语义」：胶囊菜单调用的就是这些命令。
+
+const pickCommand = (ctx, config) => {
+  const registered = { commands: [] }
+  const fakeCtx = {
+    tools: { register() {} },
+    commands: { register: (definition) => registered.commands.push(definition) },
+    systemPrompt: { context() {} },
+  }
+  apply(fakeCtx, config)
+  return registered.commands[0]
+}
+
+const twoBackends = { strategy: 'first-ready', backend: null, backends: [{ id: 'wsl' }, { id: 'docker' }], workRoot: 'D:\\work', defaultMode: 'auto' }
+
+test('command: bare invocation shows mode, backend and candidates', async () => {
+  const command = pickCommand(null, twoBackends)
+  const result = await command.handler({ agent: { session: fakeSession({ id: 'cmd-bare' }) }, rawInput: '' })
+  assert.equal(result.kind, 'success')
+  assert.match(result.text, /Sandbox: (on|off|auto)/)
+  assert.match(result.text, /backend:/)
+  assert.match(result.text, /wsl/)
+})
+
+test('command: use pins a configured backend for this session', async () => {
+  const command = pickCommand(null, twoBackends)
+  const session = fakeSession({ id: 'cmd-use' })
+  const result = await command.handler({ agent: { session }, rawInput: 'use docker' })
+  assert.equal(result.kind, 'success')
+  assert.match(result.text, /docker/)
+
+  const status = await command.handler({ agent: { session }, rawInput: '' })
+  assert.match(status.text, /backend: docker/)
+})
+
+test('command: use rejects an unknown backend without changing state', async () => {
+  const command = pickCommand(null, twoBackends)
+  const session = fakeSession({ id: 'cmd-use-unknown' })
+  const result = await command.handler({ agent: { session }, rawInput: 'use nope' })
+  assert.equal(result.kind, 'error')
+  assert.match(result.text, /Unknown backend/)
+})
+
+test('command: use auto clears the session override', async () => {
+  const command = pickCommand(null, twoBackends)
+  const session = fakeSession({ id: 'cmd-use-auto' })
+  await command.handler({ agent: { session }, rawInput: 'use docker' })
+  const cleared = await command.handler({ agent: { session }, rawInput: 'use auto' })
+  assert.equal(cleared.kind, 'success')
+  const status = await command.handler({ agent: { session }, rawInput: '' })
+  assert.match(status.text, /backend: auto/)
+})
+
+test('command: backends lists every configured candidate', async () => {
+  const command = pickCommand(null, twoBackends)
+  const result = await command.handler({ agent: { session: fakeSession({ id: 'cmd-list' }) }, rawInput: 'backends' })
+  assert.equal(result.kind, 'success')
+  assert.match(result.text, /wsl/)
+  assert.match(result.text, /docker/)
+})
+
+test('command: unknown input returns usage instead of guessing', async () => {
+  const command = pickCommand(null, twoBackends)
+  const result = await command.handler({ agent: { session: fakeSession({ id: 'cmd-bad' }) }, rawInput: 'maybe' })
+  assert.equal(result.kind, 'error')
+  assert.match(result.text, /Usage:/)
+})

@@ -13,7 +13,6 @@
   "files": [
     "src",
     "dist",
-    "client",
     "docs",
     "examples",
     "cordis.patch.yml",
@@ -63,7 +62,7 @@
     "test": "node --test",
     "test:integration": "node --test test/integration",
     "build:client": "node scripts/build-client.mjs",
-    "prepack": "node scripts/build-client.mjs"
+    "prepack": "node scripts/build-client.mjs --if-possible"
   },
   "peerDependencies": {
     "@deepseek-ai/dsh": ">=0.2.2-rc.5 <0.3.0",
