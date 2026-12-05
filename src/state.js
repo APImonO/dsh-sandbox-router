@@ -1,38 +1,31 @@
 /**
- * Session-scoped environment mode, stored the way out-of-repo plugins are
- * supposed to store it.
+ * Session-scoped environment state: mode + backend override, stored as one
+ * ignorable plugin record.
  *
- * What NOT to do (and what 0.1.0 did): append a bespoke event type such as
- * `sandbox-env/mode`. The read path only accepts types from the generated
- * `KNOWN_SESSION_EVENT_TYPES` set unless the event carries the envelope's
- * `ignorable: true` marker. A bespoke type therefore makes the whole session
- * unreadable on the next open — a data-loss bug, not a cosmetic one.
- *
- * `Session.append(type, data, opts)` cannot set that marker, so the supported
- * route for third-party state is `appendPluginRecord(session, 'plugin:…', data)`
- * from `@deepseek-ai/dsh-session`, which writes an `ignorable` record under the
- * `plugin:` grammar.
- *
- * That package is imported lazily: the plugin must keep working (degraded, in
- * memory) if the host resolves the module differently than we expect. Degrading
- * is acceptable; corrupting a session is not.
+ * History: 0.1.0 appended a bespoke `sandbox-env/mode` event, which the session
+ * read path rejects (types outside `KNOWN_SESSION_EVENT_TYPES` must be marked
+ * `ignorable`, and `Session.append` cannot set that marker) — sessions became
+ * unreadable. The supported route is `appendPluginRecord` from
+ * `@deepseek-ai/dsh-session`; this module degrades to memory-only if that package
+ * cannot be resolved.
  */
 
-/** Event/record name; matches `plugin:` + slash-separated lowercase segments. */
-export const RECORD_TYPE = 'plugin:sandbox-router/mode'
+/** Record name; matches `plugin:` + slash-separated lowercase segments. */
+export const RECORD_TYPE = 'plugin:sandbox-router/state'
 
 /** Allowed mode values. */
 export const MODES = Object.freeze(['on', 'off', 'auto'])
 
-/** @type {WeakMap<object, 'on'|'off'|'auto'>} */
+/** @typedef {{ mode: 'on'|'off'|'auto'|null, backend: string|null }} Snapshot */
+
+/** @type {WeakMap<object, Snapshot>} */
 const bySession = new WeakMap()
-/** @type {Map<string, 'on'|'off'|'auto'>} */
+/** @type {Map<string, Snapshot>} */
 const bySessionId = new Map()
 
 let sessionApi = null
 let loadStarted = false
 
-/** Try once to load the host session package; never throws. */
 function ensureApiLoaded() {
   if (loadStarted) return
   loadStarted = true
@@ -43,7 +36,7 @@ function ensureApiLoaded() {
       }
     })
     .catch(() => {
-      /* memory-only mode; reported by `persistence()` */
+      /* memory-only; reported by `persistence()` */
     })
 }
 
@@ -64,69 +57,87 @@ function sessionIdOf(session) {
   return typeof id === 'string' ? id : null
 }
 
+/** @param {any} record */
+function snapshotOf(record) {
+  const data = record?.data ?? {}
+  const mode = MODES.includes(data.mode) ? data.mode : null
+  const backend = typeof data.backend === 'string' && data.backend ? data.backend : null
+  return { mode, backend }
+}
+
 /**
- * Read the mode. Synchronous and I/O-free: it is called from `when`, which runs
- * once per visible tool per model step and must never block or throw.
+ * Read the snapshot. Synchronous and I/O-free: called from `when`, which runs
+ * once per visible tool per model step.
  *
  * @param {any} session
- * @returns {'on'|'off'|'auto'|null}
+ * @returns {Snapshot}
  */
-export function modeOf(session) {
-  if (!session) return null
-  if (bySession.has(session)) return bySession.get(session) ?? null
+export function readState(session) {
+  if (!session) return { mode: null, backend: null }
+  if (bySession.has(session)) return /** @type {Snapshot} */ (bySession.get(session))
   const id = sessionIdOf(session)
   if (id && bySessionId.has(id)) {
-    const cached = bySessionId.get(id) ?? null
+    const cached = /** @type {Snapshot} */ (bySessionId.get(id))
     bySession.set(session, cached)
     return cached
   }
   ensureApiLoaded()
-  if (!sessionApi || typeof session.ownEvents !== 'function') return null
+  if (!sessionApi || typeof session.ownEvents !== 'function') return { mode: null, backend: null }
   try {
     const events = session.ownEvents()
     for (let index = events.length - 1; index >= 0; index -= 1) {
       const record = sessionApi.pluginRecordOf(events[index])
       if (record?.type !== RECORD_TYPE) continue
-      const mode = record?.data?.mode
-      if (!MODES.includes(mode)) continue
-      bySession.set(session, mode)
-      if (id) bySessionId.set(id, mode)
-      return mode
+      const snapshot = snapshotOf(record)
+      bySession.set(session, snapshot)
+      if (id) bySessionId.set(id, snapshot)
+      return snapshot
     }
   } catch {
     /* an unreadable log is not a reason to break the step */
   }
-  return null
+  return { mode: null, backend: null }
 }
 
 /**
- * Write the mode. Returns whether it reached the session log.
+ * Merge a patch into the snapshot and persist it.
  *
  * @param {any} session
- * @param {'on'|'off'|'auto'} mode
- * @returns {{mode:'on'|'off'|'auto', persisted:boolean, error:string|null}}
+ * @param {{mode?:'on'|'off'|'auto', backend?:string|null}} patch
+ * @returns {{ snapshot: Snapshot, persisted: boolean, error: string|null }}
  */
-export function setMode(session, mode) {
-  const next = assertMode(mode)
+export function writeState(session, patch) {
   if (!session) throw new Error('session required')
-  bySession.set(session, next)
+  const current = readState(session)
+  const snapshot = {
+    mode: patch.mode === undefined ? current.mode : assertMode(patch.mode),
+    backend: patch.backend === undefined ? current.backend : normalizeBackend(patch.backend),
+  }
+  bySession.set(session, snapshot)
   const id = sessionIdOf(session)
-  if (id) bySessionId.set(id, next)
+  if (id) bySessionId.set(id, snapshot)
 
   ensureApiLoaded()
   if (!sessionApi) {
-    return { mode: next, persisted: false, error: 'session package unavailable; mode is in-memory only' }
+    return { snapshot, persisted: false, error: 'session package unavailable; state is in-memory only' }
   }
   try {
-    sessionApi.appendPluginRecord(session, RECORD_TYPE, { mode: next })
-    return { mode: next, persisted: true, error: null }
+    sessionApi.appendPluginRecord(session, RECORD_TYPE, snapshot)
+    return { snapshot, persisted: true, error: null }
   } catch (error) {
-    return { mode: next, persisted: false, error: error instanceof Error ? error.message : String(error) }
+    return { snapshot, persisted: false, error: error instanceof Error ? error.message : String(error) }
   }
 }
 
+/** @param {unknown} backend */
+function normalizeBackend(backend) {
+  if (backend === null || backend === undefined) return null
+  if (typeof backend !== 'string' || !backend.trim()) throw new Error('backend must be a non-empty string')
+  return backend.trim()
+}
+
 /**
- * How the mode survives a resume, for `sandbox_status`.
+ * How the state survives a resume, for `sandbox_status`.
  * @returns {'record'|'memory'}
  */
 export function persistence() {

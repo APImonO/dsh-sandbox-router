@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Browser half**: a sandbox pill in the composer (`conversation.input.left`) that shows the current
+  mode and toggles `on`/`off` through the host's `/sandbox` command.
+- **Settings page**: a Schemastery `Config` so dsh renders an editable form for strategy, backend list,
+  work directory, default mode, timeout and output cap.
+- **Session-level backend override**: `/sandbox use <id>` (and the pill's target) pins a backend for one
+  session; `/sandbox backends` lists what is configured. `sandbox_status` reports it as
+  `sessionBackend`.
 - `scripts/install.ps1` — checks WSL and the dsh CLI, installs the plugin into a profile, and prints
   the config snippet plus the verification steps.
 - Install without an npm release: `dsh plugin --profile web add github:APImonO/dsh-sandbox-router`
