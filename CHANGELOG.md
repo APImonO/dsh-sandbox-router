@@ -8,8 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Browser half**: a sandbox pill in the composer (`conversation.input.left`) that shows the current
-  mode and toggles `on`/`off` through the host's `/sandbox` command.
+- **Browser half**: a sandbox pill in the composer (`conversation.input.left`). Click the body to
+  toggle `on`/`off`; click the caret for a menu that pins a backend for the session
+  (`/sandbox use <id>`) or falls back to the configured order. Failures are shown in the menu instead
+  of only in the log. State is read from the host on every open, never cached.
 - **Settings page**: a Schemastery `Config` so dsh renders an editable form for strategy, backend list,
   work directory, default mode, timeout and output cap.
 - **Session-level backend override**: `/sandbox use <id>` (and the pill's target) pins a backend for one

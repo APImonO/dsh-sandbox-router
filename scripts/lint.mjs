@@ -12,7 +12,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const root = join(fileURLToPath(new URL('..', import.meta.url)))
-const targets = ['src', 'test', 'scripts', 'tools']
+const targets = ['src', 'test', 'scripts', 'tools', 'client']
 
 const files = []
 function walk(dir) {
